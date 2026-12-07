@@ -33,8 +33,8 @@ npm run dev
 
 ## Connect Supabase
 
-1. Create a project at [supabase.com](https://supabase.com). Do not reuse a database that still holds the old fee-tracker tables unless you intend to replace them.
-2. In the Supabase dashboard, open **SQL Editor**, paste `supabase/migrations/20261207120000_tuition.sql`, and run it.
+1. Create a project at [supabase.com](https://supabase.com). A database that already has the older `attendance` and `payments` tables can keep those rows. This migration does not drop or overwrite them.
+2. In the Supabase dashboard, open **SQL Editor**, paste `supabase/migrations/20261207120000_tuition.sql`, and run it. New present marks are stored in `tuition_attendance`. New fees are stored in `tuition_payments`.
 3. Open **Authentication → Sign In / Providers → Email** and turn **Confirm email** off, so a new student can sign in immediately. Accounts the teacher creates are already confirmed.
 4. Open **Project Settings → API** and copy the project URL, the `anon` `public` key, and the `service_role` key.
 5. Copy `.env.example` to `.env.local` in the repo root and set:

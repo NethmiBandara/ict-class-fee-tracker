@@ -279,7 +279,7 @@ export async function markHoliday(
   if (saved.error) {
     return { ok: false, error: friendlyDbError(saved.error.message, "Could not mark the holiday.") };
   }
-  const cleared = await gate.supabase.from("attendance").delete().eq("class_date", classDate);
+  const cleared = await gate.supabase.from("tuition_attendance").delete().eq("class_date", classDate);
   if (cleared.error) {
     return {
       ok: false,
@@ -349,7 +349,7 @@ export async function markPresent(
     }
   }
 
-  const saved = await gate.supabase.from("attendance").upsert(
+  const saved = await gate.supabase.from("tuition_attendance").upsert(
     { student_id: studentId, class_date: classDate, source: "teacher" },
     { onConflict: "student_id,class_date", ignoreDuplicates: true },
   );
@@ -373,7 +373,7 @@ export async function clearPresent(
   }
 
   const { error } = await gate.supabase
-    .from("attendance")
+    .from("tuition_attendance")
     .delete()
     .eq("student_id", studentId)
     .eq("class_date", classDate);
@@ -554,7 +554,7 @@ export async function recordPayment(
     .maybeSingle();
   if (!student.data) return { ok: false, error: "Student not found." };
 
-  const { error } = await gate.supabase.from("payments").insert({
+  const { error } = await gate.supabase.from("tuition_payments").insert({
     student_id: studentId,
     period,
     amount_lkr: amount,
@@ -581,7 +581,7 @@ export async function markPaymentPaid(
   if (!isIsoDate(paidOn)) return { ok: false, error: "Enter the date the fee was paid." };
 
   const { data, error } = await gate.supabase
-    .from("payments")
+    .from("tuition_payments")
     .update({ status: "paid", paid_on: paidOn })
     .eq("id", paymentId)
     .select("id");
@@ -603,7 +603,7 @@ export async function markPaymentDue(
   }
 
   const { data, error } = await gate.supabase
-    .from("payments")
+    .from("tuition_payments")
     .update({ status: "due", paid_on: null })
     .eq("id", paymentId)
     .select("id");
@@ -633,7 +633,7 @@ export async function updatePayment(
   }
 
   const { data, error } = await gate.supabase
-    .from("payments")
+    .from("tuition_payments")
     .update({ amount_lkr: amount, note })
     .eq("id", paymentId)
     .select("id");
@@ -658,7 +658,7 @@ export async function removePayment(
   }
 
   const { data, error } = await gate.supabase
-    .from("payments")
+    .from("tuition_payments")
     .delete()
     .eq("id", paymentId)
     .select("id");
