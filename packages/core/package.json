@@ -4,10 +4,12 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./config": "./src/config.ts",
+    "./env": "./src/env.ts",
+    "./server": "./src/server.ts"
   },
   "dependencies": {
-    "@libsql/client": "^0.17.4",
-    "postgres": "^4.1.1"
+    "@supabase/supabase-js": "^2.89.0"
   }
 }

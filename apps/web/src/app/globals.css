@@ -915,6 +915,25 @@ table.data tr:last-child td {
   }
 }
 
+.classroom-input {
+  width: 100%;
+  border-radius: 1.25rem;
+  border: 2px solid var(--line);
+  background: white;
+  color: var(--ink);
+  font-size: clamp(2rem, 5vw, 3.25rem);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-align: center;
+  padding: 0.9rem 1rem;
+}
+
+.classroom-input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 4px color-mix(in oklab, var(--accent) 25%, white);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .stat-card,
   .anim-fade-up,
@@ -928,7 +947,8 @@ table.data tr:last-child td {
   .auth-field,
   .auth-error,
   .auth-spinner,
-  .auth-google {
+  .auth-google,
+  .classroom-input {
     animation: none !important;
     transition: none !important;
   }
