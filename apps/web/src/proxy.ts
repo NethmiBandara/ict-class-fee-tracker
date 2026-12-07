@@ -1,27 +1,48 @@
+import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { readSessionToken, SESSION_COOKIE } from "@/lib/session-token";
+import { readSupabaseConfig } from "@ict/core/config";
+import { loadSupabaseEnv } from "@ict/core/env";
 
-const PUBLIC_PATHS = new Set([
-  "/login",
-  "/signup",
-  "/api/health",
-  "/apple-icon",
-  "/api/auth/google",
-  "/api/auth/google/callback",
-]);
+export async function proxy(request: NextRequest) {
+  loadSupabaseEnv();
+  const config = readSupabaseConfig();
+  if (!config) return NextResponse.next();
 
-export function proxy(request: NextRequest) {
+  let response = NextResponse.next({ request });
+  const supabase = createServerClient(config.url, config.anonKey, {
+    cookies: {
+      getAll() {
+        return request.cookies.getAll();
+      },
+      setAll(cookiesToSet) {
+        for (const { name, value } of cookiesToSet) {
+          request.cookies.set(name, value);
+        }
+        response = NextResponse.next({ request });
+        for (const { name, value, options } of cookiesToSet) {
+          response.cookies.set(name, value, options);
+        }
+      },
+    },
+  });
+
+  const { data } = await supabase.auth.getUser();
   const { pathname, search } = request.nextUrl;
-  if (PUBLIC_PATHS.has(pathname)) return NextResponse.next();
+  const signedIn = Boolean(data.user);
 
-  const session = readSessionToken(request.cookies.get(SESSION_COOKIE)?.value);
-  if (session) return NextResponse.next();
-
-  const login = new URL("/login", request.url);
-  if (pathname !== "/") {
-    login.searchParams.set("next", `${pathname}${search}`);
+  if ((pathname === "/login" || pathname === "/signup") && signedIn) {
+    return NextResponse.redirect(new URL("/", request.url));
   }
-  return NextResponse.redirect(login);
+
+  const needsAccount =
+    pathname.startsWith("/teacher") || pathname.startsWith("/student");
+  if (needsAccount && !signedIn) {
+    const login = new URL("/login", request.url);
+    login.searchParams.set("next", `${pathname}${search}`);
+    return NextResponse.redirect(login);
+  }
+
+  return response;
 }
 
 export const config = {
