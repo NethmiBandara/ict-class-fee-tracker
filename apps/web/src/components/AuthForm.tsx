@@ -16,8 +16,11 @@ export function AuthForm({
   const title =
     mode === "login" ? "Sign in" : mode === "teacher" ? "Create the teacher account" : "Create your student account";
 
+  const submitClass =
+    mode === "teacher" ? "btn-teacher" : mode === "student" ? "btn-student" : "btn-primary";
+
   return (
-    <form action={formAction} className="space-y-4">
+    <form action={formAction} className="signup-fields space-y-4" data-kind={mode}>
       <div>
         <h1
           className="text-3xl font-semibold tracking-tight"
@@ -83,8 +86,14 @@ export function AuthForm({
         </p>
       ) : null}
 
-      <button className="btn-primary w-full py-3" type="submit" disabled={pending}>
-        {pending ? "Please wait…" : mode === "login" ? "Sign in" : "Create account"}
+      <button className={`${submitClass} w-full py-3`} type="submit" disabled={pending}>
+        {pending
+          ? "Please wait…"
+          : mode === "login"
+            ? "Sign in"
+            : mode === "teacher"
+              ? "Create teacher account"
+              : "Create student account"}
       </button>
     </form>
   );

@@ -915,6 +915,182 @@ table.data tr:last-child td {
   }
 }
 
+.signup-card {
+  display: grid;
+  gap: 1.15rem;
+}
+
+.signup-tabs {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.35rem;
+  padding: 0.35rem;
+  border-radius: 1rem;
+  background: #e7f1f6;
+}
+
+.signup-glide {
+  position: absolute;
+  top: 0.35rem;
+  bottom: 0.35rem;
+  left: 0.35rem;
+  width: calc(50% - 0.525rem);
+  border-radius: 0.8rem;
+  background: linear-gradient(160deg, #fff6d8 0%, #ffe3a3 100%);
+  box-shadow: 0 8px 18px rgb(212 160 23 / 28%);
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), background 280ms ease, box-shadow 280ms ease;
+}
+
+.signup-glide[data-kind="student"] {
+  transform: translateX(calc(100% + 0.35rem));
+  background: linear-gradient(160deg, #e7f1ff 0%, #c5dcff 100%);
+  box-shadow: 0 8px 18px rgb(47 128 237 / 24%);
+}
+
+.signup-tab {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 3.4rem;
+  border: 0;
+  border-radius: 0.8rem;
+  background: transparent;
+  color: var(--muted);
+  text-align: left;
+  padding: 0.45rem 0.65rem;
+  cursor: pointer;
+}
+
+.signup-tab[data-active="true"][data-kind="teacher"] {
+  color: #7a5600;
+}
+
+.signup-tab[data-active="true"][data-kind="student"] {
+  color: #154f9c;
+}
+
+.signup-tab-mark {
+  width: 0.85rem;
+  height: 0.85rem;
+  flex: none;
+  border-radius: 999px;
+  background: #c5d5e0;
+  box-shadow: inset 0 0 0 2px white;
+}
+
+.signup-tab[data-kind="teacher"] .signup-tab-mark {
+  background: #d4a017;
+}
+
+.signup-tab[data-kind="student"] .signup-tab-mark {
+  background: #2f80ed;
+}
+
+.signup-tab[data-active="true"] .signup-tab-mark {
+  animation: signup-pop 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.signup-tab-kicker,
+.signup-tab-title {
+  display: block;
+}
+
+.signup-tab-kicker {
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.signup-tab-title {
+  font-size: 0.92rem;
+  font-weight: 700;
+}
+
+.signup-panel {
+  animation: signup-swap 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.signup-card[data-kind="teacher"] {
+  --signup-accent: #d4a017;
+}
+
+.signup-card[data-kind="student"] {
+  --signup-accent: #2f80ed;
+}
+
+.signup-fields[data-kind="teacher"] .field:focus,
+.signup-fields[data-kind="student"] .field:focus {
+  border-color: color-mix(in oklab, var(--signup-accent) 65%, white);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--signup-accent) 24%, white);
+}
+
+.signup-note {
+  display: grid;
+  gap: 0.8rem;
+  border-radius: 0.9rem;
+  background: var(--gold-soft);
+  padding: 0.9rem;
+}
+
+.signup-note p {
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+.btn-teacher,
+.btn-student {
+  border-radius: 0.65rem;
+  color: white;
+  font-weight: 700;
+  font-size: 0.95rem;
+  padding: 0.55rem 1rem;
+  transition: transform 180ms ease, box-shadow 180ms ease, filter 180ms ease;
+}
+
+.btn-teacher {
+  background: linear-gradient(135deg, #e2b340 0%, #c4890a 100%);
+  box-shadow: 0 8px 18px rgb(196 137 10 / 28%);
+}
+
+.btn-student {
+  background: linear-gradient(135deg, #4b97f3 0%, #1f6fd6 100%);
+  box-shadow: 0 8px 18px rgb(31 111 214 / 28%);
+}
+
+.btn-teacher:hover,
+.btn-student:hover {
+  filter: brightness(1.05);
+  transform: translateY(-1px);
+}
+
+.btn-teacher:disabled,
+.btn-student:disabled {
+  opacity: 0.6;
+  transform: none;
+  box-shadow: none;
+}
+
+@keyframes signup-swap {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes signup-pop {
+  0% { transform: scale(0.6); }
+  60% { transform: scale(1.25); }
+  100% { transform: scale(1); }
+}
+
 .classroom-input {
   width: 100%;
   border-radius: 1.25rem;
@@ -948,7 +1124,12 @@ table.data tr:last-child td {
   .auth-error,
   .auth-spinner,
   .auth-google,
-  .classroom-input {
+  .classroom-input,
+  .signup-glide,
+  .signup-panel,
+  .signup-tab-mark,
+  .btn-teacher,
+  .btn-student {
     animation: none !important;
     transition: none !important;
   }
