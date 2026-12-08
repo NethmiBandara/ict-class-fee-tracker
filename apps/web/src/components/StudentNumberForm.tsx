@@ -4,13 +4,13 @@ import type { ActionResult } from "@ict/core";
 import { useActionState } from "react";
 import { signInWithStudentNumber } from "@/lib/actions";
 
-export function StudentNumberForm() {
+export function StudentNumberForm({ featured = false }: { featured?: boolean }) {
   const [state, formAction, pending] = useActionState(signInWithStudentNumber, null as ActionResult | null);
 
   return (
-    <form action={formAction} className="signup-fields space-y-4">
+    <form action={formAction} className={featured ? "student-login-form" : "signup-fields space-y-4"}>
       <input
-        className="field py-3 text-2xl font-semibold tracking-[0.12em] uppercase"
+        className={featured ? "student-login-input" : "field py-3 text-2xl font-semibold tracking-[0.12em] uppercase"}
         name="studentCode"
         aria-label="Student number"
         autoComplete="off"
@@ -26,7 +26,7 @@ export function StudentNumberForm() {
           {state.error}
         </p>
       ) : null}
-      <button className="btn-student w-full py-3" type="submit" disabled={pending}>
+      <button className={featured ? "student-login-go" : "btn-student w-full py-3"} type="submit" disabled={pending}>
         {pending ? "Please wait…" : "Login"}
       </button>
     </form>

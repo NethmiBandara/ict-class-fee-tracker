@@ -19,9 +19,13 @@ export default async function StudentLoginPage() {
   }
 
   return (
-    <main className="mx-auto flex min-h-full w-full max-w-md flex-col justify-center px-4 py-12">
-      <section className="panel space-y-6 p-6">
-        <StudentNumberForm />
+    <main className="student-stage">
+      <section className="student-card">
+        <div className="student-mark" aria-hidden="true">
+          <span />
+        </div>
+        <h1>Student</h1>
+        <StudentNumberForm featured />
       </section>
     </main>
   );
