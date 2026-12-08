@@ -128,7 +128,14 @@ export async function signUp(
     return { ok: false, error: "Supabase is not connected yet." };
   }
 
-  const asTeacher = wantsTeacher && !(await teacherAccountExists());
+  const teacherTaken = await teacherAccountExists();
+  if (wantsTeacher && teacherTaken) {
+    return {
+      ok: false,
+      error: "The teacher account already exists. Create a student account instead.",
+    };
+  }
+  const asTeacher = wantsTeacher && !teacherTaken;
   if (!asTeacher && !isStudentCode(studentCode)) {
     return {
       ok: false,
