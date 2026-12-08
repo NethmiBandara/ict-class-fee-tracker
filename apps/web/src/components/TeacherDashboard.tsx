@@ -116,6 +116,14 @@ export function TeacherDashboard({
         Open the classroom screen on the shared display. If this browser is
         signed in there, sign out on that screen before students use it.
       </p>
+      <p className="text-sm text-[var(--muted)]">
+        Student link to share:{" "}
+        <a className="font-semibold text-[var(--accent-strong)] underline" href="/login/student">
+          /login/student
+        </a>
+        . Students who open it only see student login. This page keeps attendance, students,
+        holidays, payments, and the classroom.
+      </p>
 
       <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label="Students" value={String(students.length)} hint="Registered accounts" tone="accent" />

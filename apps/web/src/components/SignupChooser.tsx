@@ -19,7 +19,7 @@ export function SignupChooser({ teacherExists }: { teacherExists: boolean }) {
             Students do not make a password here. The teacher adds a name, and the class gives a number
             like IT001. That number is the student sign-in.
           </p>
-          <Link className="btn-student w-full py-3 text-center" href="/login?account=student">
+          <Link className="btn-student w-full py-3 text-center" href="/login/student">
             Student sign-in
           </Link>
         </div>
@@ -27,7 +27,7 @@ export function SignupChooser({ teacherExists }: { teacherExists: boolean }) {
         <AuthForm mode="teacher" />
       )}
 
-      <Link className="classroom-entry" href="/login?account=student">
+      <Link className="classroom-entry" href="/login/student">
         <span className="classroom-entry-pulse" aria-hidden="true" />
         <span className="classroom-entry-copy">
           <span className="classroom-entry-kicker">Student</span>
@@ -40,7 +40,7 @@ export function SignupChooser({ teacherExists }: { teacherExists: boolean }) {
       </Link>
 
       <p className="text-sm">
-        <Link className="font-semibold text-[var(--accent-strong)] underline" href="/login?account=teacher">
+        <Link className="font-semibold text-[var(--accent-strong)] underline" href="/login">
           Teacher sign-in
         </Link>
       </p>

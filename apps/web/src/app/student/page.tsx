@@ -21,7 +21,7 @@ export default async function StudentPage() {
   if (viewer?.role === "teacher") redirect("/teacher");
 
   const number = viewer?.role === "student" ? viewer.studentCode : await readStudentSession();
-  if (!number) redirect("/login?account=student");
+  if (!number) redirect("/login/student");
 
   const loaded = viewer?.role === "student"
     ? await loadOwnRecord(viewer.id).then((result) =>
@@ -82,7 +82,7 @@ export default async function StudentPage() {
             </p>
             <p className="text-sm text-[var(--muted)]">{formatLongDate(today)}</p>
           </div>
-          <SignOutButton />
+          <SignOutButton next="/login/student" />
         </div>
       </header>
 

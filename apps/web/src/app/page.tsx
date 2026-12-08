@@ -12,5 +12,5 @@ export default async function HomePage() {
   const viewer = await getViewer();
   if (viewer?.role === "teacher") redirect("/teacher");
   if (viewer?.role === "student" || (await readStudentSession())) redirect("/student");
-  redirect("/login?account=student");
+  redirect("/login");
 }

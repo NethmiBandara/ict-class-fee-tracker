@@ -207,7 +207,8 @@ export async function signOut(formData: FormData): Promise<void> {
   if (supabase) await supabase.auth.signOut();
   const jar = await cookies();
   jar.set(STUDENT_COOKIE, "", { ...studentCookieOptions(), maxAge: 0 });
-  redirect(String(formData.get("next") ?? "") === "/classroom" ? "/classroom" : "/login");
+  const next = String(formData.get("next") ?? "");
+  redirect(next === "/classroom" || next === "/login/student" ? next : "/login");
 }
 
 export async function classroomCheckIn(
