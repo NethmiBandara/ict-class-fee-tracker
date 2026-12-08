@@ -8,20 +8,15 @@ export const runtime = "nodejs";
 
 export const metadata: Metadata = { title: "Create account" };
 
-export default async function SignupPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ account?: string }>;
-}) {
+export default async function SignupPage() {
   const blocked = await SetupGate();
   if (blocked) return blocked;
   const teacherExists = await teacherAccountExists();
-  const params = await searchParams;
 
   return (
     <main className="mx-auto flex min-h-full w-full max-w-md flex-col justify-center px-4 py-12">
       <section className="panel p-6">
-        <SignupChooser teacherExists={teacherExists} initialAccount={params.account} />
+        <SignupChooser teacherExists={teacherExists} />
       </section>
     </main>
   );

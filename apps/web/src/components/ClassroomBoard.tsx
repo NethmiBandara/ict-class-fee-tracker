@@ -50,7 +50,7 @@ export function ClassroomBoard() {
           Mark present
         </h1>
         <p className="mt-3 text-xl text-[var(--muted)] sm:text-2xl">
-          {heading || "Today"} · Enter your student ID
+          {heading || "Today"} · Enter your number, like IT001
         </p>
       </div>
 
@@ -58,7 +58,8 @@ export function ClassroomBoard() {
         ref={inputRef}
         name="studentCode"
         className="classroom-input"
-        aria-label="Student ID"
+        aria-label="Student number"
+        placeholder="IT001"
         autoComplete="off"
         autoCapitalize="characters"
         autoCorrect="off"

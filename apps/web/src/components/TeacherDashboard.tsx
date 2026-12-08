@@ -116,6 +116,14 @@ export function TeacherDashboard({
         Open the classroom screen on the shared display. If this browser is
         signed in there, sign out on that screen before students use it.
       </p>
+      <p className="text-sm text-[var(--muted)]">
+        Student link to share:{" "}
+        <a className="font-semibold text-[var(--accent-strong)] underline" href="/login/student">
+          /login/student
+        </a>
+        . Students who open it only see student login. This page keeps attendance, students,
+        holidays, payments, and the classroom.
+      </p>
 
       <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label="Students" value={String(students.length)} hint="Registered accounts" tone="accent" />
@@ -189,7 +197,7 @@ export function TeacherDashboard({
             <table className="data min-w-[640px]">
               <thead>
                 <tr>
-                  <th>Student ID</th>
+                  <th>Student number</th>
                   <th>Name</th>
                   <th>Status</th>
                   <th>Correction</th>
@@ -240,28 +248,14 @@ export function TeacherDashboard({
             Students
           </h2>
           <p className="text-sm text-[var(--muted)]">
-            Each student gets a login: student ID, display name, email, and password.
+            Add a name. The next number, like IT001, is the student sign-in. No password.
           </p>
         </div>
         <PendingForm action={createStudent} submitLabel="Add student">
-          <div className="grid gap-3 sm:grid-cols-2">
-            <label className="text-sm font-semibold">
-              Student ID
-              <input className="field mt-1 uppercase" name="studentCode" required minLength={2} maxLength={32} autoComplete="off" />
-            </label>
-            <label className="text-sm font-semibold">
-              Display name
-              <input className="field mt-1" name="displayName" required minLength={2} maxLength={80} />
-            </label>
-            <label className="text-sm font-semibold">
-              Email
-              <input className="field mt-1" name="email" type="email" required autoComplete="off" />
-            </label>
-            <label className="text-sm font-semibold">
-              Password
-              <input className="field mt-1" name="password" type="password" required minLength={8} autoComplete="new-password" />
-            </label>
-          </div>
+          <label className="block text-sm font-semibold">
+            Display name
+            <input className="field mt-1" name="displayName" required minLength={2} maxLength={80} />
+          </label>
         </PendingForm>
 
         {students.length === 0 ? (
@@ -271,9 +265,8 @@ export function TeacherDashboard({
             <table className="data min-w-[720px]">
               <thead>
                 <tr>
-                  <th>Student ID</th>
+                  <th>Student number</th>
                   <th>Name</th>
-                  <th>Email</th>
                   <th>Edit</th>
                 </tr>
               </thead>
@@ -282,26 +275,20 @@ export function TeacherDashboard({
                   <tr key={student.id}>
                     <td className="font-mono text-sm">{student.studentCode}</td>
                     <td>{student.displayName}</td>
-                    <td>{student.email}</td>
                     <td>
                       <details>
                         <summary className="cursor-pointer text-sm font-semibold text-[var(--accent-strong)]">
                           Edit
                         </summary>
                         <div className="mt-3 space-y-3">
+                          <p className="text-sm text-[var(--muted)]">
+                            Number <span className="font-mono font-semibold text-[var(--ink)]">{student.studentCode}</span>
+                          </p>
                           <PendingForm action={updateStudent} submitLabel="Save" showSuccess>
                             <input type="hidden" name="studentId" value={student.id} />
                             <label className="block text-sm font-semibold">
-                              Student ID
-                              <input className="field mt-1 uppercase" name="studentCode" defaultValue={student.studentCode} required minLength={2} maxLength={32} />
-                            </label>
-                            <label className="block text-sm font-semibold">
                               Display name
                               <input className="field mt-1" name="displayName" defaultValue={student.displayName} required minLength={2} maxLength={80} />
-                            </label>
-                            <label className="block text-sm font-semibold">
-                              New password
-                              <input className="field mt-1" name="password" type="password" autoComplete="new-password" placeholder="Leave blank to keep" />
                             </label>
                           </PendingForm>
                           <PendingForm action={deleteStudent} submitLabel="Remove student" tone="danger" showSuccess={false}>

@@ -3,6 +3,7 @@ import {
   todayInColombo,
   type ClassDayKind,
 } from "@ict/core";
+import { createServiceClient } from "@ict/core/server";
 import { friendlyDbError } from "@/lib/errors";
 import { createSupabaseServerClient } from "@/lib/supabase";
 
@@ -149,6 +150,48 @@ export async function loadTeacherClass(requestedDay: string | undefined): Promis
       attendance: readAttendance(attendanceRes.data),
       payments,
     },
+  };
+}
+
+export async function loadAttendanceByNumber(studentCode: string): Promise<
+  | {
+      ok: true;
+      displayName: string;
+      studentCode: string;
+      classDays: ClassDayRow[];
+      presentDates: string[];
+    }
+  | { ok: false; error: string }
+> {
+  const service = createServiceClient();
+  if (!service) return { ok: false, error: "Supabase is not connected yet." };
+
+  const profile = await service
+    .from("profiles")
+    .select("id, display_name, student_code")
+    .eq("role", "student")
+    .eq("student_code", studentCode)
+    .maybeSingle();
+  if (profile.error || !profile.data) {
+    return { ok: false, error: "That student number is not in this class." };
+  }
+
+  const [daysRes, attendanceRes] = await Promise.all([
+    service.from("class_days").select("class_date, kind, note").order("class_date", { ascending: false }),
+    service.from("tuition_attendance").select("class_date").eq("student_id", profile.data.id),
+  ]);
+  const error = daysRes.error || attendanceRes.error;
+  if (error) return { ok: false, error: friendlyDbError(error.message, "Attendance could not be loaded.") };
+
+  return {
+    ok: true,
+    displayName: profile.data.display_name,
+    studentCode: profile.data.student_code,
+    classDays: readDays(daysRes.data),
+    presentDates: rows(attendanceRes.data).flatMap((row) => {
+      const classDate = text(row.class_date);
+      return classDate ? [classDate] : [];
+    }),
   };
 }
 

@@ -13,7 +13,7 @@
     "build": "npm run build -w web",
     "build:all": "npm run build -w api && npm run build -w web",
     "typecheck": "tsc --noEmit -p packages/core && tsc --noEmit -p apps/api && tsc --noEmit -p apps/web",
-    "test": "node --experimental-strip-types --test packages/core/src/attendance.test.ts packages/core/src/legacy-password.test.ts",
+    "test": "node --experimental-strip-types --test packages/core/src/attendance.test.ts packages/core/src/legacy-password.test.ts packages/core/src/validation.test.ts",
     "start": "concurrently -n api,web -c cyan,magenta \"npm run start -w api\" \"npm run start -w web\"",
     "lint": "npm run lint -w web"
   },
