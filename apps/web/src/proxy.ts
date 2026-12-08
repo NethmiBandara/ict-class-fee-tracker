@@ -34,8 +34,7 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(new URL("/", request.url));
   }
 
-  const needsAccount =
-    pathname.startsWith("/teacher") || pathname.startsWith("/student");
+  const needsAccount = pathname.startsWith("/teacher");
   if (needsAccount && !signedIn) {
     const login = new URL("/login", request.url);
     login.searchParams.set("next", `${pathname}${search}`);

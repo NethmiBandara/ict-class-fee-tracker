@@ -23,6 +23,8 @@ export {
   isPassword,
   isPeriod,
   isStudentCode,
+  isStudentNumber,
+  nextStudentNumber,
   normalizeDisplayName,
   normalizeEmail,
   normalizeNote,

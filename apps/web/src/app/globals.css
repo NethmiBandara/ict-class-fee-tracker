@@ -1059,6 +1059,10 @@ table.data tr:last-child td {
 .btn-student {
   background: linear-gradient(135deg, #4b97f3 0%, #1f6fd6 100%);
   box-shadow: 0 8px 18px rgb(31 111 214 / 28%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
 }
 
 .btn-teacher:hover,

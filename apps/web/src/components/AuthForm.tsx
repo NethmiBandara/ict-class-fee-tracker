@@ -46,7 +46,7 @@ export function AuthForm({
             ? "The first account runs the class. Students each get their own login after this."
             : mode === "student"
               ? "Use your student ID, display name, email, and a password. Nothing else is stored."
-              : "Use the email and password you already use for this class. You will land in your own area."}
+              : "Teacher sign-in uses email and password. Students use their number on the other tab."}
         </p>
       </div>
 

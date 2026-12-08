@@ -12,6 +12,8 @@ import {
   isPassword,
   isPeriod,
   isStudentCode,
+  isStudentNumber,
+  nextStudentNumber,
   normalizeDisplayName,
   normalizeEmail,
   normalizeNote,
@@ -20,11 +22,18 @@ import {
   type ActionResult,
   type CheckInResult,
 } from "@ict/core";
+import { randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { getViewer, readViewer, safeNext } from "@/lib/auth";
 import { openLegacyPasswordSession } from "@/lib/legacy-account";
 import { friendlyDbError } from "@/lib/errors";
+import {
+  STUDENT_COOKIE,
+  sealStudentNumber,
+  studentCookieOptions,
+} from "@/lib/student-session";
 import { createSupabaseServerClient } from "@/lib/supabase";
 
 const UUID_RE =
@@ -105,6 +114,33 @@ export async function signIn(
   redirect(safeNext(String(formData.get("next") ?? ""), viewer.role));
 }
 
+export async function signInWithStudentNumber(
+  _prev: ActionResult | null,
+  formData: FormData,
+): Promise<ActionResult> {
+  const code = normalizeStudentCode(String(formData.get("studentCode") ?? ""));
+  if (!isStudentNumber(code)) {
+    return { ok: false, error: "Enter your student number, like IT001." };
+  }
+
+  const service = createServiceClient();
+  if (!service) return { ok: false, error: "Supabase is not connected yet." };
+  const { data, error } = await service
+    .from("profiles")
+    .select("id")
+    .eq("role", "student")
+    .eq("student_code", code)
+    .maybeSingle();
+  if (error) return { ok: false, error: friendlyDbError(error.message, "That number could not be checked.") };
+  if (!data) return { ok: false, error: "That student number is not in this class." };
+
+  const sealed = sealStudentNumber(code);
+  if (!sealed) return { ok: false, error: "Sign-in could not be finished. Try again." };
+  const jar = await cookies();
+  jar.set(STUDENT_COOKIE, sealed, studentCookieOptions());
+  redirect("/student");
+}
+
 export async function signUp(
   _prev: ActionResult | null,
   formData: FormData,
@@ -112,7 +148,6 @@ export async function signUp(
   const displayName = normalizeDisplayName(String(formData.get("displayName") ?? ""));
   const email = normalizeEmail(String(formData.get("email") ?? ""));
   const password = String(formData.get("password") ?? "");
-  const studentCode = normalizeStudentCode(String(formData.get("studentCode") ?? ""));
   const wantsTeacher = String(formData.get("account") ?? "") === "teacher";
 
   if (!isDisplayName(displayName)) {
@@ -124,8 +159,7 @@ export async function signUp(
   }
 
   const supabase = await createSupabaseServerClient();
-  const service = createServiceClient();
-  if (!supabase || !service) {
+  if (!supabase) {
     return { ok: false, error: "Supabase is not connected yet." };
   }
 
@@ -133,35 +167,21 @@ export async function signUp(
   if (wantsTeacher && teacherTaken) {
     return {
       ok: false,
-      error: "The teacher account already exists. Create a student account instead.",
+      error: "The teacher account already exists. Students sign in with their number.",
     };
   }
-  const asTeacher = wantsTeacher && !teacherTaken;
-  if (!asTeacher && !isStudentCode(studentCode)) {
+  if (!wantsTeacher || teacherTaken) {
     return {
       ok: false,
-      error: "Enter a student ID using letters, numbers, or hyphens (2–32 characters).",
+      error: "Students do not create a password. Sign in with the student number from the teacher, like IT001.",
     };
-  }
-
-  if (!asTeacher) {
-    const existing = await service
-      .from("profiles")
-      .select("id")
-      .eq("student_code", studentCode)
-      .maybeSingle();
-    if (existing.data) {
-      return { ok: false, error: "That student ID is already registered." };
-    }
   }
 
   const { data, error } = await supabase.auth.signUp({
     email,
     password,
     options: {
-      data: asTeacher
-        ? { role: "teacher", display_name: displayName }
-        : { role: "student", display_name: displayName, student_code: studentCode },
+      data: { role: "teacher", display_name: displayName },
     },
   });
 
@@ -179,12 +199,14 @@ export async function signUp(
     };
   }
 
-  redirect(asTeacher ? "/teacher" : "/student");
+  redirect("/teacher");
 }
 
 export async function signOut(formData: FormData): Promise<void> {
   const supabase = await createSupabaseServerClient();
   if (supabase) await supabase.auth.signOut();
+  const jar = await cookies();
+  jar.set(STUDENT_COOKIE, "", { ...studentCookieOptions(), maxAge: 0 });
   redirect(String(formData.get("next") ?? "") === "/classroom" ? "/classroom" : "/login");
 }
 
@@ -390,30 +412,12 @@ export async function clearPresent(
   return { ok: true, message: "Present mark cleared." };
 }
 
-function readNewStudent(formData: FormData): ActionResult | {
-  displayName: string;
-  email: string;
-  studentCode: string;
-  password: string;
-} {
+function readNewStudent(formData: FormData): ActionResult | { displayName: string } {
   const displayName = normalizeDisplayName(String(formData.get("displayName") ?? ""));
-  const email = normalizeEmail(String(formData.get("email") ?? ""));
-  const studentCode = normalizeStudentCode(String(formData.get("studentCode") ?? ""));
-  const password = String(formData.get("password") ?? "");
-  if (!isStudentCode(studentCode)) {
-    return {
-      ok: false,
-      error: "Enter a student ID using letters, numbers, or hyphens (2–32 characters).",
-    };
-  }
   if (!isDisplayName(displayName)) {
     return { ok: false, error: "Display name must be 2–80 characters." };
   }
-  if (!isEmail(email)) return { ok: false, error: "Enter a valid email address." };
-  if (!isPassword(password)) {
-    return { ok: false, error: "Password must be at least 8 characters." };
-  }
-  return { displayName, email, studentCode, password };
+  return { displayName };
 }
 
 export async function createStudent(
@@ -428,28 +432,34 @@ export async function createStudent(
   const service = createServiceClient();
   if (!service) return { ok: false, error: "Supabase is not connected yet." };
 
-  const existingCode = await service
-    .from("profiles")
-    .select("id")
-    .eq("student_code", fields.studentCode)
-    .maybeSingle();
-  if (existingCode.data) return { ok: false, error: "That student ID is already registered." };
+  const existing = await service.from("profiles").select("student_code").eq("role", "student");
+  if (existing.error) {
+    return { ok: false, error: friendlyDbError(existing.error.message, "The student could not be added.") };
+  }
+  let studentCode: string;
+  try {
+    studentCode = nextStudentNumber((existing.data ?? []).map((row) => String(row.student_code ?? "")));
+  } catch {
+    return { ok: false, error: "No student numbers are left." };
+  }
+  const email = `${studentCode.toLowerCase()}@example.com`;
+  const password = randomBytes(24).toString("base64url");
 
   const { error } = await service.auth.admin.createUser({
-    email: fields.email,
-    password: fields.password,
+    email,
+    password,
     email_confirm: true,
     user_metadata: {
       role: "student",
       display_name: fields.displayName,
-      student_code: fields.studentCode,
+      student_code: studentCode,
     },
   });
   if (error) {
-    return { ok: false, error: friendlyDbError(error.message, "The student account could not be created.") };
+    return { ok: false, error: friendlyDbError(error.message, "The student could not be added.") };
   }
   refreshClass();
-  return { ok: true, message: "Student account created." };
+  return { ok: true, message: `Added ${studentCode}. They sign in with that number. No password.` };
 }
 
 export async function updateStudent(
@@ -460,42 +470,19 @@ export async function updateStudent(
   if (!gate.supabase) return { ok: false, error: gate.error };
   const studentId = String(formData.get("studentId") ?? "");
   const displayName = normalizeDisplayName(String(formData.get("displayName") ?? ""));
-  const studentCode = normalizeStudentCode(String(formData.get("studentCode") ?? ""));
-  const password = String(formData.get("password") ?? "");
   if (!UUID_RE.test(studentId)) return { ok: false, error: "Student not found." };
   if (!isDisplayName(displayName)) {
     return { ok: false, error: "Display name must be 2–80 characters." };
   }
-  if (!isStudentCode(studentCode)) {
-    return {
-      ok: false,
-      error: "Enter a student ID using letters, numbers, or hyphens (2–32 characters).",
-    };
-  }
-  if (password && !isPassword(password)) {
-    return { ok: false, error: "Password must be at least 8 characters." };
-  }
 
   const { data, error } = await gate.supabase
     .from("profiles")
-    .update({ display_name: displayName, student_code: studentCode })
+    .update({ display_name: displayName })
     .eq("id", studentId)
     .eq("role", "student")
     .select("id");
   if (error) return { ok: false, error: friendlyDbError(error.message, "Could not update the student.") };
   if (!data?.length) return { ok: false, error: "Student not found." };
-
-  if (password) {
-    const service = createServiceClient();
-    if (!service) return { ok: false, error: "Supabase is not connected yet." };
-    const updated = await service.auth.admin.updateUserById(studentId, { password });
-    if (updated.error) {
-      return {
-        ok: false,
-        error: friendlyDbError(updated.error.message, "The name was saved, but the password was not changed."),
-      };
-    }
-  }
 
   refreshClass();
   return { ok: true, message: "Student saved." };
