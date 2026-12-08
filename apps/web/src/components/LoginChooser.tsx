@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { AuthForm } from "@/components/AuthForm";
+import { ClassroomEntry } from "@/components/ClassroomEntry";
 import { StudentNumberForm } from "@/components/StudentNumberForm";
 
 type AccountKind = "teacher" | "student";
@@ -82,23 +83,23 @@ export function LoginChooser({
         )}
       </div>
 
-      <p className="text-sm text-[var(--muted)]">
-        {kind === "teacher" ? (
-          <>
-            Students use the blue tab and a number like IT001.{" "}
+      {kind === "teacher" ? (
+        <>
+          <p className="text-sm text-[var(--muted)]">
+            Share{" "}
+            <Link className="font-semibold text-[var(--accent-strong)] underline" href="/login/student">
+              /login/student
+            </Link>{" "}
+            with the class. Students who open it only see their login.
+          </p>
+          <ClassroomEntry />
+          <p className="text-sm text-[var(--muted)]">
             <Link className="font-semibold text-[var(--accent-strong)] underline" href="/signup">
               Create the teacher account
             </Link>
-          </>
-        ) : (
-          <>
-            Teachers use the gold tab.{" "}
-            <button type="button" className="font-semibold text-[var(--accent-strong)] underline" onClick={() => setKind("teacher")}>
-              Teacher sign-in
-            </button>
-          </>
-        )}
-      </p>
+          </p>
+        </>
+      ) : null}
     </div>
   );
 }
