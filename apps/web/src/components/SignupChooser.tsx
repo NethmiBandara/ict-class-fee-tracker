@@ -32,7 +32,7 @@ export function SignupChooser({ teacherExists }: { teacherExists: boolean }) {
         <span className="classroom-entry-copy">
           <span className="classroom-entry-kicker">Student</span>
           <span className="classroom-entry-title">Sign in with IT001</span>
-          <span className="classroom-entry-note">Number only. No password. Attendance history.</span>
+          <span className="classroom-entry-note">Attendance history.</span>
         </span>
         <span className="classroom-entry-go" aria-hidden="true">
           Go

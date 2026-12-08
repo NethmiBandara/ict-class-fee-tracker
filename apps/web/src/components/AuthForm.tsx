@@ -46,7 +46,7 @@ export function AuthForm({
             ? "The first account runs the class. Students each get their own login after this."
             : mode === "student"
               ? "Use your student ID, display name, email, and a password. Nothing else is stored."
-              : "Teacher sign-in uses email and password. Students use their number on the other tab."}
+              : "Students use their number on the other tab."}
         </p>
       </div>
 
@@ -120,7 +120,7 @@ export function AuthForm({
         {pending
           ? "Please wait…"
           : mode === "login"
-            ? "Sign in"
+            ? "Login"
             : mode === "teacher"
               ? "Create teacher account"
               : "Create student account"}

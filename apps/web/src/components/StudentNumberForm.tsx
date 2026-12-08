@@ -40,7 +40,7 @@ export function StudentNumberForm() {
         </p>
       ) : null}
       <button className="btn-student w-full py-3" type="submit" disabled={pending}>
-        {pending ? "Please wait…" : "See my attendance"}
+        {pending ? "Please wait…" : "Login"}
       </button>
     </form>
   );

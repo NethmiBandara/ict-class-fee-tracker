@@ -49,10 +49,7 @@ export function LoginChooser({
           onClick={() => setKind("teacher")}
         >
           <span className="signup-tab-mark" aria-hidden="true" />
-          <span>
-            <span className="signup-tab-kicker">Teacher</span>
-            <span className="signup-tab-title">Email and password</span>
-          </span>
+          <span className="signup-tab-title">Teacher</span>
         </button>
         <button
           type="button"
@@ -67,10 +64,7 @@ export function LoginChooser({
           onClick={() => setKind("student")}
         >
           <span className="signup-tab-mark" aria-hidden="true" />
-          <span>
-            <span className="signup-tab-kicker">Student</span>
-            <span className="signup-tab-title">Number only</span>
-          </span>
+          <span className="signup-tab-title">Student</span>
         </button>
       </div>
 
@@ -98,7 +92,7 @@ export function LoginChooser({
           </>
         ) : (
           <>
-            Teachers use the gold tab with email and password.{" "}
+            Teachers use the gold tab.{" "}
             <button type="button" className="font-semibold text-[var(--accent-strong)] underline" onClick={() => setKind("teacher")}>
               Teacher sign-in
             </button>
