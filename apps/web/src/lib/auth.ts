@@ -1,3 +1,4 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { createSupabaseServerClient } from "@/lib/supabase";
 
 export type Viewer = {
@@ -8,9 +9,18 @@ export type Viewer = {
   email: string;
 };
 
-export async function getViewer(): Promise<Viewer | null> {
-  const supabase = await createSupabaseServerClient();
-  if (!supabase) return null;
+export function safeNext(value: string, role: Viewer["role"]): string {
+  if (value === "/classroom") return "/classroom";
+  if (role === "teacher" && (value === "/teacher" || value.startsWith("/teacher?"))) {
+    return "/teacher";
+  }
+  if (role === "student" && (value === "/student" || value.startsWith("/student?"))) {
+    return "/student";
+  }
+  return role === "teacher" ? "/teacher" : "/student";
+}
+
+export async function readViewer(supabase: SupabaseClient): Promise<Viewer | null> {
   const { data, error } = await supabase.auth.getUser();
   if (error || !data.user) return null;
 
@@ -32,4 +42,10 @@ export async function getViewer(): Promise<Viewer | null> {
     studentCode: profile.data.student_code,
     email: profile.data.email,
   };
+}
+
+export async function getViewer(): Promise<Viewer | null> {
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) return null;
+  return readViewer(supabase);
 }

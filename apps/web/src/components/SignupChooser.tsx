@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { AuthForm } from "@/components/AuthForm";
+import { ClassroomEntry } from "@/components/ClassroomEntry";
 
 type AccountKind = "teacher" | "student";
 
@@ -104,6 +105,7 @@ export function SignupChooser({
           Already have an account? Sign in
         </Link>
       </p>
+      <ClassroomEntry />
     </div>
   );
 }
