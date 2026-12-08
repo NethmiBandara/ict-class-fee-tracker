@@ -22,7 +22,8 @@ import {
 } from "@ict/core";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { getViewer, type Viewer } from "@/lib/auth";
+import { getViewer, readViewer, safeNext } from "@/lib/auth";
+import { openLegacyPasswordSession } from "@/lib/legacy-account";
 import { friendlyDbError } from "@/lib/errors";
 import { createSupabaseServerClient } from "@/lib/supabase";
 
@@ -33,17 +34,6 @@ function refreshClass() {
   revalidatePath("/teacher");
   revalidatePath("/student");
   revalidatePath("/classroom");
-}
-
-function safeNext(value: string, role: Viewer["role"]): string {
-  if (value === "/classroom") return "/classroom";
-  if (role === "teacher" && (value === "/teacher" || value.startsWith("/teacher?"))) {
-    return "/teacher";
-  }
-  if (role === "student" && (value === "/student" || value.startsWith("/student?"))) {
-    return "/student";
-  }
-  return role === "teacher" ? "/teacher" : "/student";
 }
 
 function readCheckIn(data: unknown): CheckInResult {
@@ -92,9 +82,20 @@ export async function signIn(
   if (!supabase) return { ok: false, error: "Supabase is not connected yet." };
 
   const { error } = await supabase.auth.signInWithPassword({ email, password });
-  if (error) return { ok: false, error: "That email and password did not match." };
+  if (error) {
+    const legacy = await openLegacyPasswordSession(supabase, email, password);
+    if (legacy === "mismatch") {
+      return { ok: false, error: "That email and password did not match." };
+    }
+    if (legacy === "unavailable") {
+      return {
+        ok: false,
+        error: "That password matches the existing class account, but sign-in could not be finished. Try again.",
+      };
+    }
+  }
 
-  const viewer = await getViewer();
+  const viewer = await readViewer(supabase);
   if (!viewer) {
     return {
       ok: false,
