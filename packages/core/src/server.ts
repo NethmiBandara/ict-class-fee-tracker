@@ -50,7 +50,7 @@ function isMissingSchema(message: string): boolean {
 
 async function countRows(
   service: SupabaseClient,
-  table: "profiles" | "class_days" | "attendance" | "payments",
+  table: "profiles" | "class_days" | "tuition_attendance" | "tuition_payments",
   filter?: { column: string; value: string },
 ): Promise<number> {
   let query = service.from(table).select("*", { count: "exact", head: true });
@@ -84,8 +84,8 @@ export async function getHealthReport(): Promise<HealthReport> {
     const [students, holidays, attendance, payments] = await Promise.all([
       countRows(service, "profiles", { column: "role", value: "student" }),
       countRows(service, "class_days", { column: "kind", value: "holiday" }),
-      countRows(service, "attendance"),
-      countRows(service, "payments"),
+      countRows(service, "tuition_attendance"),
+      countRows(service, "tuition_payments"),
     ]);
     return {
       ok: true,

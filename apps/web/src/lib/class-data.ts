@@ -100,9 +100,9 @@ export async function loadTeacherClass(requestedDay: string | undefined): Promis
       .eq("role", "student")
       .order("display_name"),
     supabase.from("class_days").select("class_date, kind, note").order("class_date", { ascending: false }),
-    supabase.from("attendance").select("student_id, class_date").in("class_date", dates),
+    supabase.from("tuition_attendance").select("student_id, class_date").in("class_date", dates),
     supabase
-      .from("payments")
+      .from("tuition_payments")
       .select("id, student_id, period, amount_lkr, status, paid_on, note")
       .order("period", { ascending: false }),
   ]);
@@ -166,9 +166,9 @@ export async function loadOwnRecord(studentId: string): Promise<
 
   const [daysRes, attendanceRes, paymentsRes] = await Promise.all([
     supabase.from("class_days").select("class_date, kind, note").order("class_date", { ascending: false }),
-    supabase.from("attendance").select("class_date").eq("student_id", studentId),
+    supabase.from("tuition_attendance").select("class_date").eq("student_id", studentId),
     supabase
-      .from("payments")
+      .from("tuition_payments")
       .select("id, period, amount_lkr, status, paid_on, note")
       .eq("student_id", studentId)
       .order("period", { ascending: false }),

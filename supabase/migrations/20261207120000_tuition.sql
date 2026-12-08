@@ -4,6 +4,11 @@
 -- Holidays are class calendar days, not personal records.
 -- Present marks are written by student check-in, the classroom screen, or the teacher.
 -- Payments are teacher writes only.
+--
+-- This script does not drop, rename, or update the existing public.attendance
+-- or public.payments tables. Those still hold the older fee-tracker rows.
+-- New present marks go in public.tuition_attendance.
+-- New fees go in public.tuition_payments.
 
 create table public.profiles (
   id uuid primary key references auth.users (id) on delete cascade,
@@ -28,7 +33,7 @@ create table public.class_days (
   created_at timestamptz not null default pg_catalog.now()
 );
 
-create table public.attendance (
+create table public.tuition_attendance (
   id bigint generated always as identity primary key,
   student_id uuid not null references public.profiles (id) on delete cascade,
   class_date date not null,
@@ -37,10 +42,10 @@ create table public.attendance (
   unique (student_id, class_date)
 );
 
-create index attendance_class_date_idx on public.attendance (class_date);
-create index attendance_student_idx on public.attendance (student_id);
+create index tuition_attendance_class_date_idx on public.tuition_attendance (class_date);
+create index tuition_attendance_student_idx on public.tuition_attendance (student_id);
 
-create table public.payments (
+create table public.tuition_payments (
   id bigint generated always as identity primary key,
   student_id uuid not null references public.profiles (id) on delete cascade,
   period text not null check (period ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'),
@@ -50,14 +55,14 @@ create table public.payments (
   note text check (note is null or char_length(note) <= 500),
   created_at timestamptz not null default pg_catalog.now(),
   unique (student_id, period),
-  constraint payments_paid_on_matches_status check (
+  constraint tuition_payments_paid_on_matches_status check (
     (status = 'paid' and paid_on is not null)
     or (status = 'due' and paid_on is null)
   )
 );
 
-create index payments_student_idx on public.payments (student_id);
-create index payments_status_idx on public.payments (status);
+create index tuition_payments_student_idx on public.tuition_payments (student_id);
+create index tuition_payments_status_idx on public.tuition_payments (status);
 
 create or replace function public.is_teacher()
 returns boolean
@@ -130,7 +135,7 @@ begin
     return pg_catalog.jsonb_build_object('ok', false, 'error', 'Today is not open for attendance.');
   end if;
 
-  insert into public.attendance (student_id, class_date, source)
+  insert into public.tuition_attendance (student_id, class_date, source)
   values (p_student_id, v_today, p_source)
   on conflict (student_id, class_date) do nothing;
 
@@ -314,8 +319,8 @@ create trigger profiles_protect
 
 alter table public.profiles enable row level security;
 alter table public.class_days enable row level security;
-alter table public.attendance enable row level security;
-alter table public.payments enable row level security;
+alter table public.tuition_attendance enable row level security;
+alter table public.tuition_payments enable row level security;
 
 create policy profiles_select_self_or_teacher
   on public.profiles
@@ -356,67 +361,68 @@ create policy class_days_delete_teacher
   using (public.is_teacher());
 
 create policy attendance_select_self_or_teacher
-  on public.attendance
+  on public.tuition_attendance
   for select
   to authenticated
   using (student_id = auth.uid() or public.is_teacher());
 
 create policy attendance_insert_teacher
-  on public.attendance
+  on public.tuition_attendance
   for insert
   to authenticated
   with check (public.is_teacher());
 
 create policy attendance_update_teacher
-  on public.attendance
+  on public.tuition_attendance
   for update
   to authenticated
   using (public.is_teacher())
   with check (public.is_teacher());
 
 create policy attendance_delete_teacher
-  on public.attendance
+  on public.tuition_attendance
   for delete
   to authenticated
   using (public.is_teacher());
 
 create policy payments_select_self_or_teacher
-  on public.payments
+  on public.tuition_payments
   for select
   to authenticated
   using (student_id = auth.uid() or public.is_teacher());
 
 create policy payments_insert_teacher
-  on public.payments
+  on public.tuition_payments
   for insert
   to authenticated
   with check (public.is_teacher());
 
 create policy payments_update_teacher
-  on public.payments
+  on public.tuition_payments
   for update
   to authenticated
   using (public.is_teacher())
   with check (public.is_teacher());
 
 create policy payments_delete_teacher
-  on public.payments
+  on public.tuition_payments
   for delete
   to authenticated
   using (public.is_teacher());
 
 revoke all on public.profiles from public, anon;
 revoke all on public.class_days from public, anon;
-revoke all on public.attendance from public, anon;
-revoke all on public.payments from public, anon;
+revoke all on public.tuition_attendance from public, anon;
+revoke all on public.tuition_payments from public, anon;
 
 grant usage on schema public to anon, authenticated, service_role;
 grant select, update on public.profiles to authenticated;
 grant select, insert, update, delete on public.class_days to authenticated;
-grant select, insert, update, delete on public.attendance to authenticated;
-grant select, insert, update, delete on public.payments to authenticated;
-grant all on public.profiles, public.class_days, public.attendance, public.payments to service_role;
-grant usage, select on all sequences in schema public to authenticated, service_role;
+grant select, insert, update, delete on public.tuition_attendance to authenticated;
+grant select, insert, update, delete on public.tuition_payments to authenticated;
+grant all on public.profiles, public.class_days, public.tuition_attendance, public.tuition_payments to service_role;
+grant usage, select on sequence public.tuition_attendance_id_seq to authenticated, service_role;
+grant usage, select on sequence public.tuition_payments_id_seq to authenticated, service_role;
 
 revoke all on function public.is_teacher() from public, anon;
 grant execute on function public.is_teacher() to authenticated;
