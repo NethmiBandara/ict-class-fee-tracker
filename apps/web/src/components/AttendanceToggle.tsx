@@ -1,6 +1,7 @@
 "use client";
 
-import { useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { useState, useTransition } from "react";
 import { setAttendance } from "@/lib/class-actions";
 
 export function AttendanceToggle({
@@ -22,9 +23,12 @@ export function AttendanceToggle({
   attended: boolean;
   disabled?: boolean;
 }) {
+  const router = useRouter();
+  const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
   return (
+    <div className="space-y-1">
     <button
       type="button"
       disabled={pending || disabled}
@@ -43,11 +47,19 @@ export function AttendanceToggle({
           fd.set("week", String(week));
           fd.set("attended_on", attendedOn);
           fd.set("attended", attended ? "0" : "1");
-          await setAttendance(fd);
+          const result = await setAttendance(fd);
+          if (!result.ok) {
+            setError(result.error);
+            return;
+          }
+          setError(null);
+          router.refresh();
         });
       }}
     >
       {pending ? "Saving…" : disabled ? "Holiday" : attended ? "Present" : "Mark present"}
     </button>
+    {error ? <p className="text-xs text-red-600">{error}</p> : null}
+    </div>
   );
 }

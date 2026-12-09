@@ -2,13 +2,12 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { AttendanceToggle } from "@/components/AttendanceToggle";
 import { ClassForm } from "@/components/ClassForm";
-import { ConfirmSubmit } from "@/components/ConfirmSubmit";
 import { DayPicker } from "@/components/DayPicker";
 import { HolidayToggle } from "@/components/HolidayToggle";
 import { PaymentToggle } from "@/components/PaymentToggle";
 import { PresentByDateForm } from "@/components/PresentByDateForm";
+import { StudentEditor } from "@/components/StudentEditor";
 import { StudentForm } from "@/components/StudentForm";
-import { deleteStudent, updateStudent } from "@/lib/class-actions";
 import {
   dailyPaymentSlot,
   dayCountLabel,
@@ -22,7 +21,7 @@ import {
   WEEKS_PER_FEE_MONTH,
 } from "@/lib/format";
 import type { BillingPeriod, FeeSlot } from "@/lib/types";
-import { getClass, getClassDayHoliday, listStudentsByClass } from "@/lib/queries";
+import { getClass, getClassDayHoliday, listClasses, listStudentsByClass } from "@/lib/queries";
 
 export const dynamic = "force-dynamic";
 
@@ -71,7 +70,7 @@ export default async function ClassDetailPage({
   const classYear = Number(date.slice(0, 4));
   const classMonth = Number(date.slice(5, 7));
 
-  const [students, holiday] = await Promise.all([
+  const [students, holiday, classes] = await Promise.all([
     listStudentsByClass(
       id,
       isDaily ? classYear : year,
@@ -81,7 +80,9 @@ export default async function ClassDetailPage({
       isDaily ? dailyPaymentSlot(date) : undefined,
     ),
     getClassDayHoliday(id, date),
+    listClasses(),
   ]);
+  const classChoices = classes.map((item) => ({ id: item.id, name: item.name }));
   const isHoliday = Boolean(holiday);
   const legacyWeekHoliday = Boolean(holiday && !holiday.holiday_on);
   const active = students.filter((s) => s.active === 1);
@@ -249,7 +250,7 @@ export default async function ClassDetailPage({
                       />
                     </div>
                   ) : null}
-                  <StudentAdmin student={s} classId={cls.id} />
+                  <StudentEditor student={s} classes={classChoices} />
                 </article>
               ))}
             </div>
@@ -328,7 +329,7 @@ export default async function ClassDetailPage({
                         )}
                       </td>
                       <td>
-                        <StudentAdmin student={s} classId={cls.id} />
+                        <StudentEditor student={s} classes={classChoices} />
                       </td>
                     </tr>
                   ))}
@@ -555,53 +556,6 @@ function StudentSummary({
       ) : (
         <span className="badge badge-inactive">Inactive</span>
       )}
-    </div>
-  );
-}
-
-function StudentAdmin({
-  student,
-  classId,
-}: {
-  student: {
-    id: number;
-    name: string;
-    phone: string | null;
-    active: number;
-  };
-  classId: number;
-}) {
-  return (
-    <div className="action-bar mt-3">
-      <form>
-        <input type="hidden" name="id" value={student.id} />
-        <input type="hidden" name="class_id" value={classId} />
-        <input type="hidden" name="name" value={student.name} />
-        {student.phone ? (
-          <input type="hidden" name="phone" value={student.phone} />
-        ) : null}
-        <input type="hidden" name="active" value={student.active ? "0" : "1"} />
-        <ConfirmSubmit
-          action={updateStudent}
-          label={student.active ? "Deactivate" : "Activate"}
-          message={
-            student.active
-              ? `Deactivate ${student.name}? They will be excluded from unpaid lists.`
-              : `Activate ${student.name}?`
-          }
-          className="btn-ghost"
-        />
-      </form>
-      <form>
-        <input type="hidden" name="id" value={student.id} />
-        <input type="hidden" name="class_id" value={classId} />
-        <ConfirmSubmit
-          action={deleteStudent}
-          label="Delete"
-          message={`Delete ${student.name} and their payment history?`}
-          className="btn-danger"
-        />
-      </form>
     </div>
   );
 }

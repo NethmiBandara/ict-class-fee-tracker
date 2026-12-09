@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { ClassRoster } from "@/components/ClassRoster";
 import { MonthPicker } from "@/components/MonthPicker";
 import { StatCard } from "@/components/StatCard";
 import {
@@ -24,7 +25,7 @@ export const dynamic = "force-dynamic";
 export default async function DashboardPage({
   searchParams,
 }: {
-  searchParams: Promise<{ year?: string; month?: string }>;
+  searchParams: Promise<{ year?: string; month?: string; attended?: string }>;
 }) {
   const params = await searchParams;
   const { year, month } = parsePeriod(params);
@@ -37,6 +38,7 @@ export default async function DashboardPage({
 
   return (
     <div className="space-y-6">
+      <ClassRoster date={params.attended} embedded />
       <section className="page-hero anim-fade-up">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
