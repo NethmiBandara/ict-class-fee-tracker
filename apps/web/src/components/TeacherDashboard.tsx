@@ -23,6 +23,7 @@ import {
   updateStudent,
 } from "@/lib/actions";
 import type { TeacherClassData } from "@/lib/class-data";
+import { StudentName } from "@/components/StudentName";
 import { PendingForm } from "@/components/PendingForm";
 import { SignOutButton } from "@/components/SignOutButton";
 import { StatCard } from "@/components/StatCard";
@@ -197,11 +198,10 @@ export function TeacherDashboard({
           <p className="text-sm text-[var(--muted)]">Add a student before taking attendance.</p>
         ) : (
           <div className="table-wrap">
-            <table className="data min-w-[640px]">
+            <table className="data stack">
               <thead>
                 <tr>
-                  <th>Student number</th>
-                  <th>Name</th>
+                  <th>Student</th>
                   <th>Status</th>
                   <th>Correction</th>
                 </tr>
@@ -216,12 +216,13 @@ export function TeacherDashboard({
                   });
                   return (
                     <tr key={student.id}>
-                      <td className="font-mono text-sm">{student.studentCode}</td>
-                      <td>{student.displayName}</td>
-                      <td>
+                      <td data-label="Student">
+                        <StudentName id={student.studentCode} name={student.displayName} />
+                      </td>
+                      <td data-label="Status">
                         <span className={`badge ${statusClass[status]}`}>{statusLabel[status]}</span>
                       </td>
-                      <td>
+                      <td data-label="Correction">
                         {selectedKind === "holiday" ? (
                           <span className="text-sm text-[var(--muted)]">Holiday</span>
                         ) : status === "present" ? (
@@ -265,20 +266,20 @@ export function TeacherDashboard({
           <p className="text-sm text-[var(--muted)]">No students yet.</p>
         ) : (
           <div className="table-wrap">
-            <table className="data min-w-[720px]">
+            <table className="data stack">
               <thead>
                 <tr>
-                  <th>Student number</th>
-                  <th>Name</th>
+                  <th>Student</th>
                   <th>Edit</th>
                 </tr>
               </thead>
               <tbody>
                 {students.map((student) => (
                   <tr key={student.id}>
-                    <td className="font-mono text-sm">{student.studentCode}</td>
-                    <td>{student.displayName}</td>
-                    <td>
+                    <td data-label="Student">
+                      <StudentName id={student.studentCode} name={student.displayName} />
+                    </td>
+                    <td data-label="Edit">
                       <details>
                         <summary className="cursor-pointer text-sm font-semibold text-[var(--accent-strong)]">
                           Edit
@@ -429,7 +430,7 @@ function PaymentList({
         <p className="mt-2 text-sm text-[var(--muted)]">None.</p>
       ) : (
         <div className="table-wrap mt-2">
-          <table className="data min-w-[760px]">
+          <table className="data stack">
             <thead>
               <tr>
                 <th>Student</th>
@@ -443,16 +444,14 @@ function PaymentList({
             <tbody>
               {payments.map((payment) => (
                 <tr key={payment.id}>
-                  <td>
-                    <span className="font-mono text-xs">{payment.studentCode}</span>
-                    <br />
-                    {payment.studentName}
+                  <td data-label="Student">
+                    <StudentName id={payment.studentCode} name={payment.studentName} />
                   </td>
-                  <td>{formatPeriod(payment.period)}</td>
-                  <td>{formatLKR(payment.amountLkr)}</td>
-                  <td>{payment.paidOn ? formatClassDate(payment.paidOn) : "—"}</td>
-                  <td>{payment.note ?? "—"}</td>
-                  <td className="space-y-2">
+                  <td data-label="Month">{formatPeriod(payment.period)}</td>
+                  <td data-label="Amount">{formatLKR(payment.amountLkr)}</td>
+                  <td data-label="Paid on">{payment.paidOn ? formatClassDate(payment.paidOn) : "—"}</td>
+                  <td data-label="Note">{payment.note ?? "—"}</td>
+                  <td data-label="Action" className="space-y-2">
                     {due ? (
                       <PendingForm action={markPaymentPaid} submitLabel="Mark paid" showSuccess={false} className="flex flex-wrap items-center gap-2">
                         <input type="hidden" name="paymentId" value={payment.id} />

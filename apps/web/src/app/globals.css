@@ -217,6 +217,99 @@ body {
   overflow-x: auto;
 }
 
+.student-id {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 0.4rem;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1.2;
+  padding: 0.12rem 0.38rem;
+}
+
+.chart-track {
+  height: 0.7rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--surface);
+}
+
+.chart-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--accent), var(--accent-strong));
+}
+
+@media (max-width: 767px) {
+  .page-hero {
+    padding: 1rem;
+  }
+
+  .field,
+  select.field,
+  textarea.field {
+    font-size: 16px;
+  }
+
+  .btn-primary,
+  .btn-ghost,
+  .btn-danger {
+    white-space: normal;
+  }
+
+  table.stack button,
+  .mobile-card button,
+  .mobile-card .btn-primary,
+  .mobile-card .btn-ghost,
+  .mobile-card .btn-danger {
+    min-height: 2.75rem;
+  }
+
+  .table-wrap:has(table.stack) {
+    overflow: visible;
+  }
+
+  table.stack thead {
+    display: none;
+  }
+
+  table.stack tbody {
+    display: grid;
+    gap: 0.75rem;
+    padding: 0.85rem;
+  }
+
+  table.stack tr {
+    display: block;
+    border: 1px solid var(--line);
+    border-radius: 0.9rem;
+    background: white;
+    padding: 0.75rem 0.9rem;
+  }
+
+  table.stack td {
+    display: block;
+    width: auto;
+    border: 0;
+    padding: 0.4rem 0;
+    text-align: left;
+  }
+
+  table.stack td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 0.15rem;
+    color: var(--muted);
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+}
+
 table.data {
   width: 100%;
   border-collapse: collapse;

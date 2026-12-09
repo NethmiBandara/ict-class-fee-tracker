@@ -3,6 +3,7 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState, useTransition } from "react";
 import { setAttendanceByDate } from "@/lib/class-actions";
+import { StudentName } from "@/components/StudentName";
 import { getISOWeekParts } from "@/lib/format";
 
 type StudentOption = {
@@ -109,7 +110,7 @@ export function PresentByDateForm({
                     disabled={disabled || pending}
                     onChange={() => toggle(student.id)}
                   />
-                  {student.name}
+                  <StudentName id={student.id} name={student.name} />
                 </label>
               );
             })}
