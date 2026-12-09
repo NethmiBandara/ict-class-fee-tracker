@@ -199,7 +199,7 @@ export async function signUp(
     };
   }
 
-  redirect("/teacher");
+  redirect("/dashboard");
 }
 
 export async function signOut(formData: FormData): Promise<void> {
