@@ -104,6 +104,9 @@ export function TeacherDashboard({
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
+            <a className="btn-ghost" href="/dashboard">
+              Classes & fees
+            </a>
             <a className="btn-ghost" href="/classroom" target="_blank" rel="noreferrer">
               Classroom screen
             </a>
@@ -121,8 +124,8 @@ export function TeacherDashboard({
         <a className="font-semibold text-[var(--accent-strong)] underline" href="/login/student">
           /login/student
         </a>
-        . Students who open it only see student login. This page keeps attendance, students,
-        holidays, payments, and the classroom.
+        . Students who open it only see student login. Classes, records, reports,
+        attendance, holidays, and payments stay on the class screens.
       </p>
 
       <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">

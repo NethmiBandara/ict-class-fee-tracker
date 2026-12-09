@@ -10,7 +10,7 @@ export default async function HomePage() {
   const blocked = await SetupGate();
   if (blocked) return blocked;
   const viewer = await getViewer();
-  if (viewer?.role === "teacher") redirect("/teacher");
+  if (viewer?.role === "teacher") redirect("/dashboard");
   if (viewer?.role === "student" || (await readStudentSession())) redirect("/student");
   redirect("/login");
 }

@@ -9,15 +9,28 @@ export type Viewer = {
   email: string;
 };
 
+function teacherNext(value: string): string | null {
+  const path = value.split("?")[0];
+  if (
+    path === "/teacher" ||
+    path === "/dashboard" ||
+    path === "/classes" ||
+    path === "/records" ||
+    path === "/reports" ||
+    path.startsWith("/classes/")
+  ) {
+    return value;
+  }
+  return null;
+}
+
 export function safeNext(value: string, role: Viewer["role"]): string {
   if (value === "/classroom") return "/classroom";
-  if (role === "teacher" && (value === "/teacher" || value.startsWith("/teacher?"))) {
-    return "/teacher";
-  }
+  if (role === "teacher") return teacherNext(value) ?? "/dashboard";
   if (role === "student" && (value === "/student" || value.startsWith("/student?"))) {
     return "/student";
   }
-  return role === "teacher" ? "/teacher" : "/student";
+  return "/student";
 }
 
 export async function readViewer(supabase: SupabaseClient): Promise<Viewer | null> {
