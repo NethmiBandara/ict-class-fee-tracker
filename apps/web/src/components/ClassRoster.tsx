@@ -5,6 +5,7 @@ import { AttendanceToggle } from "@/components/AttendanceToggle";
 import { RosterDate } from "@/components/RosterDate";
 import { StudentEditor } from "@/components/StudentEditor";
 import { StudentForm } from "@/components/StudentForm";
+import { StudentName } from "@/components/StudentName";
 import { billingPeriodLabel, formatClassDay, getISOWeekParts } from "@/lib/format";
 import { getClassDayHoliday, listClasses, listStudentsByClass } from "@/lib/queries";
 
@@ -81,46 +82,73 @@ export async function ClassRoster({
               {students.length === 0 ? (
                 <p className="text-sm text-[var(--muted)]">No students in this class yet.</p>
               ) : (
-                <div className="table-wrap">
-                  <table className="data min-w-[640px]">
-                    <thead>
-                      <tr>
-                        <th>Student</th>
-                        <th>This day</th>
-                        <th>Details</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {students.map((student) => (
-                        <tr key={student.id} className={student.active === 1 ? "" : "opacity-60"}>
-                          <td>
-                            <p className="font-medium">{student.name}</p>
-                            <p className="text-xs text-[var(--muted)]">{student.phone || "No phone"}</p>
-                          </td>
-                          <td>
-                            {student.active === 1 ? (
-                              <AttendanceToggle
-                                studentId={student.id}
-                                studentName={student.name}
-                                classId={cls.id}
-                                year={parts.year}
-                                week={parts.week}
-                                attendedOn={attendedOn}
-                                attended={Boolean(student.attended)}
-                                disabled={Boolean(holiday)}
-                              />
-                            ) : (
-                              <span className="badge badge-inactive">Inactive</span>
-                            )}
-                          </td>
-                          <td>
-                            <StudentEditor student={student} classes={classChoices} />
-                          </td>
+                <>
+                  <div className="mobile-card-list">
+                    {students.map((student) => (
+                      <article key={student.id} className={`mobile-card ${student.active === 1 ? "" : "opacity-60"}`}>
+                        <StudentName id={student.id} name={student.name} />
+                        <p className="mt-1 text-xs text-[var(--muted)]">{student.phone || "No phone"}</p>
+                        <div className="mt-3">
+                          {student.active === 1 ? (
+                            <AttendanceToggle
+                              studentId={student.id}
+                              studentName={student.name}
+                              classId={cls.id}
+                              year={parts.year}
+                              week={parts.week}
+                              attendedOn={attendedOn}
+                              attended={Boolean(student.attended)}
+                              disabled={Boolean(holiday)}
+                            />
+                          ) : (
+                            <span className="badge badge-inactive">Inactive</span>
+                          )}
+                        </div>
+                        <StudentEditor student={student} classes={classChoices} />
+                      </article>
+                    ))}
+                  </div>
+                  <div className="desktop-table table-wrap">
+                    <table className="data">
+                      <thead>
+                        <tr>
+                          <th>Student</th>
+                          <th>This day</th>
+                          <th>Details</th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                      </thead>
+                      <tbody>
+                        {students.map((student) => (
+                          <tr key={student.id} className={student.active === 1 ? "" : "opacity-60"}>
+                            <td>
+                              <StudentName id={student.id} name={student.name} />
+                              <p className="mt-1 text-xs text-[var(--muted)]">{student.phone || "No phone"}</p>
+                            </td>
+                            <td>
+                              {student.active === 1 ? (
+                                <AttendanceToggle
+                                  studentId={student.id}
+                                  studentName={student.name}
+                                  classId={cls.id}
+                                  year={parts.year}
+                                  week={parts.week}
+                                  attendedOn={attendedOn}
+                                  attended={Boolean(student.attended)}
+                                  disabled={Boolean(holiday)}
+                                />
+                              ) : (
+                                <span className="badge badge-inactive">Inactive</span>
+                              )}
+                            </td>
+                            <td>
+                              <StudentEditor student={student} classes={classChoices} />
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </>
               )}
             </article>
           );

@@ -1,15 +1,17 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { AttendanceReport } from "@/components/AttendanceReport";
-import { IncomeChart } from "@/components/IncomeChart";
+import { BarChart, IncomeChart } from "@/components/IncomeChart";
 import { StatCard } from "@/components/StatCard";
+import { StudentName } from "@/components/StudentName";
 import { YearPicker } from "@/components/YearPicker";
-import { formatLKR, monthLabel, parseYear, SHORT_MONTHS } from "@/lib/format";
+import { dayCountLabel, formatClassDay, formatLKR, monthLabel, parseYear, SHORT_MONTHS } from "@/lib/format";
 import {
   getAnnualAttendance,
   getAnnualStats,
   getClassAnnualStats,
   getMonthlyIncomeForYear,
+  listStudentLastPayments,
 } from "@/lib/queries";
 
 export const dynamic = "force-dynamic";
@@ -24,11 +26,12 @@ export default async function ReportsPage({
   const view = params.view === "student" ? "student" : "class";
   const classIdRaw = Number(params.classId);
   const classId = Number.isFinite(classIdRaw) && classIdRaw > 0 ? classIdRaw : undefined;
-  const [annual, months, byClass, attendance] = await Promise.all([
+  const [annual, months, byClass, attendance, lastPayments] = await Promise.all([
     getAnnualStats(year),
     getMonthlyIncomeForYear(year),
     getClassAnnualStats(year),
     getAnnualAttendance(year),
+    listStudentLastPayments(),
   ]);
   const presentWeeks = attendance.reduce(
     (sum, row) => sum + row.present_weeks,
@@ -45,6 +48,18 @@ export default async function ReportsPage({
           annual.total_income / months.filter((m) => m.income > 0).length,
         )
       : 0;
+  const presentByClass = new Map<number, { name: string; days: number }>();
+  for (const row of attendance) {
+    const current = presentByClass.get(row.class_id) ?? { name: row.class_name, days: 0 };
+    current.days += row.present_weeks;
+    presentByClass.set(row.class_id, current);
+  }
+  const lastByClass = new Map<number, { name: string; rows: typeof lastPayments }>();
+  for (const row of lastPayments) {
+    const current = lastByClass.get(row.class_id) ?? { name: row.class_name, rows: [] };
+    current.rows.push(row);
+    lastByClass.set(row.class_id, current);
+  }
 
   return (
     <div className="space-y-6">
@@ -144,6 +159,68 @@ export default async function ReportsPage({
         </div>
       </section>
 
+      <section className="grid gap-6 lg:grid-cols-2">
+        <div className="panel p-4 sm:p-5">
+          <h2 className="font-semibold">Income by class</h2>
+          <p className="mb-4 text-sm text-[var(--muted)]">Fees collected in {year}</p>
+          <BarChart
+            rows={byClass.map((row) => ({
+              key: String(row.id),
+              label: row.name,
+              value: row.income,
+            }))}
+          />
+        </div>
+        <div className="panel p-4 sm:p-5">
+          <h2 className="font-semibold">Present days by class</h2>
+          <p className="mb-4 text-sm text-[var(--muted)]">Class days marked present in {year}</p>
+          <BarChart
+            rows={[...presentByClass.entries()].map(([id, row]) => ({
+              key: String(id),
+              label: row.name,
+              value: row.days,
+              hint: dayCountLabel(row.days),
+            }))}
+          />
+        </div>
+      </section>
+
+      <section className="panel overflow-hidden">
+        <div className="border-b border-[var(--line)] px-4 py-3">
+          <h2 className="font-semibold">Last payment by student</h2>
+          <p className="text-sm text-[var(--muted)]">
+            Each active student, grouped by class. The date is the latest fee recorded for that student.
+          </p>
+        </div>
+        {lastByClass.size === 0 ? (
+          <p className="px-4 py-8 text-sm text-[var(--muted)]">No active students yet.</p>
+        ) : (
+          <div className="space-y-6 p-4 sm:p-5">
+            {[...lastByClass.entries()].map(([classId, group]) => (
+              <div key={classId}>
+                <h3 className="font-semibold">
+                  <Link href={`/classes/${classId}`} className="hover:text-[var(--accent)]">
+                    {group.name}
+                  </Link>
+                </h3>
+                <ul className="mt-2 divide-y divide-[var(--line)] overflow-hidden rounded-xl border border-[var(--line)]">
+                  {group.rows.map((student) => (
+                    <li key={student.id} className="flex flex-col gap-1 px-3 py-3 sm:flex-row sm:items-center sm:justify-between">
+                      <StudentName id={student.id} name={student.name} href={`/classes/${student.class_id}`} />
+                      <span className="text-sm text-[var(--muted)]">
+                        {student.last_paid_on
+                          ? `Last payment ${formatClassDay(student.last_paid_on)}`
+                          : "No payment yet"}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+
       <AttendanceReport
         year={year}
         view={view}
@@ -165,7 +242,7 @@ export default async function ReportsPage({
             </p>
           ) : (
             <div className="table-wrap">
-              <table className="data">
+              <table className="data stack">
                 <thead>
                   <tr>
                     <th>Class</th>
@@ -177,7 +254,7 @@ export default async function ReportsPage({
                 <tbody>
                   {byClass.map((row) => (
                     <tr key={row.id}>
-                      <td>
+                      <td data-label="Class">
                         <Link
                           href={`/classes/${row.id}`}
                           className="font-medium hover:text-[var(--accent)]"
@@ -185,9 +262,9 @@ export default async function ReportsPage({
                           {row.name}
                         </Link>
                       </td>
-                      <td>{row.payment_count}</td>
-                      <td>{row.students_paid}</td>
-                      <td className="font-medium text-[var(--accent-strong)]">
+                      <td data-label="Payments">{row.payment_count}</td>
+                      <td data-label="Students">{row.students_paid}</td>
+                      <td data-label="Income" className="font-medium text-[var(--accent-strong)]">
                         {formatLKR(row.income)}
                       </td>
                     </tr>
@@ -203,7 +280,7 @@ export default async function ReportsPage({
             <h2 className="font-semibold">Month breakdown</h2>
           </div>
           <div className="table-wrap">
-            <table className="data">
+            <table className="data stack">
               <thead>
                 <tr>
                   <th>Month</th>
@@ -214,7 +291,7 @@ export default async function ReportsPage({
               <tbody>
                 {months.map((m) => (
                   <tr key={m.month}>
-                    <td>
+                    <td data-label="Month">
                       <Link
                         href={`/?year=${year}&month=${m.month}`}
                         className="hover:text-[var(--accent)]"
@@ -222,8 +299,8 @@ export default async function ReportsPage({
                         {monthLabel(year, m.month)}
                       </Link>
                     </td>
-                    <td>{m.payment_count}</td>
-                    <td>{formatLKR(m.income)}</td>
+                    <td data-label="Payments">{m.payment_count}</td>
+                    <td data-label="Income">{formatLKR(m.income)}</td>
                   </tr>
                 ))}
               </tbody>

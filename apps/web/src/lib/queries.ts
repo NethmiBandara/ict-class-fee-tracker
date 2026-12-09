@@ -677,6 +677,31 @@ export async function getMonthlyIncomeForYear(
   });
 }
 
+export type StudentLastPayment = {
+  id: number;
+  name: string;
+  class_id: number;
+  class_name: string;
+  last_paid_on: string | null;
+};
+
+export async function listStudentLastPayments(): Promise<StudentLastPayment[]> {
+  return sqlAll<StudentLastPayment>(
+    `SELECT
+      s.id,
+      s.name,
+      s.class_id,
+      c.name AS class_name,
+      MAX(CASE WHEN p.paid_on IS NOT NULL AND p.paid_on != '' THEN p.paid_on END) AS last_paid_on
+     FROM students s
+     JOIN classes c ON c.id = s.class_id
+     LEFT JOIN payments p ON p.student_id = s.id
+     WHERE s.active = 1
+     GROUP BY s.id, s.name, s.class_id, c.name
+     ORDER BY c.name COLLATE NOCASE, s.name COLLATE NOCASE`,
+  );
+}
+
 export async function getClassAnnualStats(
   year: number,
 ): Promise<ClassAnnualStat[]> {

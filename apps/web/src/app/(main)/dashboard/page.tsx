@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { ClassRoster } from "@/components/ClassRoster";
 import { MonthPicker } from "@/components/MonthPicker";
 import { StatCard } from "@/components/StatCard";
+import { StudentName } from "@/components/StudentName";
 import {
   billingPeriodLabel,
   dailySlotToDate,
@@ -114,7 +115,7 @@ export default async function DashboardPage({
             />
           ) : (
             <div className="table-wrap">
-              <table className="data">
+              <table className="data stack">
                 <thead>
                   <tr>
                     <th>Class</th>
@@ -126,7 +127,7 @@ export default async function DashboardPage({
                 <tbody>
                   {byClass.map((row) => (
                     <tr key={row.id}>
-                      <td>
+                      <td data-label="Class">
                         <Link
                           href={`/classes/${row.id}?year=${year}&month=${month}`}
                           className="font-medium text-[var(--ink)] hover:text-[var(--accent)]"
@@ -147,13 +148,13 @@ export default async function DashboardPage({
                           {row.active_students} active
                         </p>
                       </td>
-                      <td>{row.paid_students}</td>
-                      <td>
+                      <td data-label="Paid">{row.paid_students}</td>
+                      <td data-label="Unpaid">
                         {row.billing_period === "monthly"
                           ? row.unpaid_students
                           : "—"}
                       </td>
-                      <td>{formatLKR(row.income)}</td>
+                      <td data-label="Income">{formatLKR(row.income)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -176,7 +177,7 @@ export default async function DashboardPage({
                 <li key={p.id} className="px-4 py-3">
                   <div className="flex items-start justify-between gap-3">
                     <div>
-                      <p className="font-medium">{p.student_name}</p>
+                      <StudentName id={p.student_id} name={p.student_name} />
                       <p className="text-xs text-[var(--muted)]">
                         {p.class_name} ·{" "}
                         {dailySlotToDate(p.slot)

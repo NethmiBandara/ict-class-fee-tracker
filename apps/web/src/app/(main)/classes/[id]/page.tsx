@@ -8,6 +8,7 @@ import { PaymentToggle } from "@/components/PaymentToggle";
 import { PresentByDateForm } from "@/components/PresentByDateForm";
 import { StudentEditor } from "@/components/StudentEditor";
 import { StudentForm } from "@/components/StudentForm";
+import { StudentName } from "@/components/StudentName";
 import {
   dailyPaymentSlot,
   dayCountLabel,
@@ -269,7 +270,7 @@ export default async function ClassDetailPage({
                   {students.map((s) => (
                     <tr key={s.id} className={s.active ? "" : "opacity-60"}>
                       <td>
-                        <p className="font-medium">{s.name}</p>
+                        <StudentName id={s.id} name={s.name} />
                         <p className="text-xs text-[var(--muted)]">
                           {s.phone || "No phone"}
                         </p>
@@ -363,6 +364,7 @@ function PaymentStatus({
   billingPeriod,
 }: {
   student: {
+    id: number;
     is_paid: number;
     paid_student_name: string | null;
     name: string;
@@ -441,8 +443,8 @@ function PaymentStatus({
       return (
         <div>
           <span className="badge badge-paid">Paid</span>
-          <p className="mt-1.5 text-sm font-medium">
-            {student.paid_student_name || student.name}
+          <p className="mt-1.5 text-sm">
+            <StudentName id={student.id} name={student.paid_student_name || student.name} />
           </p>
           <p className="text-xs text-[var(--muted)]">
             Paid on {student.paid_on}
@@ -528,7 +530,7 @@ function StudentSummary({
   return (
     <div className="flex items-start justify-between gap-2">
       <div>
-        <p className="font-semibold">{student.name}</p>
+        <StudentName id={student.id} name={student.name} />
         <p className="text-xs text-[var(--muted)]">{student.phone || "No phone"}</p>
         {(billingPeriod === "monthly" || billingPeriod === "weekly") && student.active ? (
           <p className="mt-1 text-xs text-[var(--muted)]">

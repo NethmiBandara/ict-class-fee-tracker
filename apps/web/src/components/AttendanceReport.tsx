@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { StudentName } from "@/components/StudentName";
 import type { StudentAttendanceStat } from "@/lib/queries";
 import { dayCountLabel } from "@/lib/format";
 
@@ -188,7 +189,7 @@ export function AttendanceReport({
         </p>
       ) : view === "class" ? (
         <div className="table-wrap">
-          <table className="data">
+          <table className="data stack">
             <thead>
               <tr>
                 <th>Class</th>
@@ -205,7 +206,7 @@ export function AttendanceReport({
                 const row = classTotals(group.students);
                 return (
                   <tr key={group.class_id}>
-                    <td>
+                    <td data-label="Class">
                       <Link
                         href={reportsHref(year, "student", group.class_id)}
                         className="font-medium hover:text-[var(--accent)]"
@@ -220,20 +221,20 @@ export function AttendanceReport({
                             : "4-week billing"}
                       </p>
                     </td>
-                    <td>{row.students}</td>
-                    <td>{dayCountLabel(row.present_weeks)}</td>
-                    <td>{row.holiday_weeks}</td>
-                    <td>
+                    <td data-label="Students">{row.students}</td>
+                    <td data-label="Present days">{dayCountLabel(row.present_weeks)}</td>
+                    <td data-label="Holidays">{row.holiday_weeks}</td>
+                    <td data-label="Fee months">
                       <FeeMonthCell
                         monthly={row.monthly}
                         paid={row.paid_months}
                         billable={row.billable_months}
                       />
                     </td>
-                    <td>
+                    <td data-label="Unpaid">
                       <UnpaidCell monthly={row.monthly} unpaid={row.unpaid_months} />
                     </td>
-                    <td>
+                    <td data-label="Open month">
                       {row.monthly && row.leftover_days > 0
                         ? dayCountLabel(row.leftover_days)
                         : "—"}
@@ -246,7 +247,7 @@ export function AttendanceReport({
         </div>
       ) : (
         <div className="table-wrap">
-          <table className="data">
+          <table className="data stack">
             <thead>
               <tr>
                 <th>Student</th>
@@ -279,16 +280,15 @@ export function AttendanceReport({
 
                 const students = group.students.map((row) => (
                   <tr key={row.student_id}>
-                    <td>
-                      <Link
+                    <td data-label="Student">
+                      <StudentName
+                        id={row.student_id}
+                        name={row.student_name}
                         href={`/classes/${row.class_id}?year=${year}`}
-                        className="font-medium hover:text-[var(--accent)]"
-                      >
-                        {row.student_name}
-                      </Link>
+                      />
                     </td>
                     {!classId ? (
-                      <td className="text-sm text-[var(--muted)]">
+                      <td data-label="Class" className="text-sm text-[var(--muted)]">
                         {row.class_name}
                         {row.billing_period === "daily"
                           ? " · Day"
@@ -297,9 +297,9 @@ export function AttendanceReport({
                             : " · 4 weeks"}
                       </td>
                     ) : null}
-                    <td>{dayCountLabel(row.present_weeks)}</td>
-                    <td>{row.holiday_weeks}</td>
-                    <td>
+                    <td data-label="Present days">{dayCountLabel(row.present_weeks)}</td>
+                    <td data-label="Class holidays">{row.holiday_weeks}</td>
+                    <td data-label="Fee months">
                       <FeeMonthCell
                         monthly={
                           row.billing_period === "monthly" || row.billing_period === "weekly"
@@ -308,7 +308,7 @@ export function AttendanceReport({
                         billable={row.billable_months}
                       />
                     </td>
-                    <td>
+                    <td data-label="Unpaid">
                       <UnpaidCell
                         monthly={
                           row.billing_period === "monthly" || row.billing_period === "weekly"
@@ -316,7 +316,7 @@ export function AttendanceReport({
                         unpaid={row.unpaid_months}
                       />
                     </td>
-                    <td>
+                    <td data-label="Open month">
                       {row.billing_period === "monthly" && row.leftover_days > 0
                         ? dayCountLabel(row.leftover_days)
                         : "—"}

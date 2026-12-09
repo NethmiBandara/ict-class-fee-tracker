@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { DayPicker } from "@/components/DayPicker";
 import { MonthPicker } from "@/components/MonthPicker";
 import { PaymentToggle } from "@/components/PaymentToggle";
+import { StudentName } from "@/components/StudentName";
 import {
   dailyPaymentSlot,
   dayCountLabel,
@@ -202,7 +203,7 @@ export default async function RecordsPage({
           </p>
         ) : (
           <div className="table-wrap">
-            <table className="data">
+            <table className="data stack">
               <thead>
                 <tr>
                   <th>Student</th>
@@ -215,13 +216,13 @@ export default async function RecordsPage({
               <tbody>
                 {students.map((s) => (
                   <tr key={s.id}>
-                    <td>
-                      <p className="font-medium">{s.name}</p>
-                      <p className="text-xs text-[var(--muted)]">
+                    <td data-label="Student">
+                      <StudentName id={s.id} name={s.name} />
+                      <p className="mt-1 text-xs text-[var(--muted)]">
                         {s.phone || "No phone"}
                       </p>
                     </td>
-                    <td>
+                    <td data-label="Class">
                       <Link
                         href={
                           s.billing_period === "daily"
@@ -235,12 +236,12 @@ export default async function RecordsPage({
                         {s.class_name}
                       </Link>
                     </td>
-                    <td>
+                    <td data-label="Fee">
                       {s.is_paid && s.paid_amount != null
                         ? formatLKR(s.paid_amount)
                         : formatLKR(s.monthly_fee)}
                     </td>
-                    <td>
+                    <td data-label="Payment record">
                       {isDailyView ? (
                         <div>
                           {(s.unpaid_slots?.length ?? 0) > 0 ? (
@@ -261,8 +262,8 @@ export default async function RecordsPage({
                       ) : s.is_paid ? (
                         <div>
                           <span className="badge badge-paid">Paid</span>
-                          <p className="mt-1.5 text-sm font-medium">
-                            {s.paid_student_name || s.name}
+                          <p className="mt-1.5 text-sm">
+                            <StudentName id={s.id} name={s.paid_student_name || s.name} />
                           </p>
                           <p className="text-xs text-[var(--muted)]">
                             Paid on {s.paid_on}
@@ -272,7 +273,7 @@ export default async function RecordsPage({
                         <span className="badge badge-unpaid">Unpaid</span>
                       )}
                     </td>
-                    <td className="text-right">
+                    <td data-label="Action" className="text-right">
                       <PaymentToggle
                         studentId={s.id}
                         studentName={s.name}
