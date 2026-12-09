@@ -26,6 +26,7 @@ async function guard() {
 
 function revalidateAll() {
   revalidatePath("/dashboard");
+  revalidatePath("/teacher");
   revalidatePath("/classes");
   revalidatePath("/records");
   revalidatePath("/reports");
@@ -90,6 +91,7 @@ export async function updateStudent(formData: FormData): Promise<ActionResult> {
   const classId = Number(formData.get("class_id"));
   const result = await updateStudentRecord({
     id,
+    class_id: Number(formData.get("class_id")),
     name: String(formData.get("name") || ""),
     phone: String(formData.get("phone") || ""),
     active: String(formData.get("active") || "0"),

@@ -222,6 +222,7 @@ export async function createStudent(input: {
 
 export async function updateStudent(input: {
   id?: unknown;
+  class_id?: unknown;
   name?: unknown;
   phone?: unknown;
   active?: unknown;
@@ -230,13 +231,18 @@ export async function updateStudent(input: {
   const name = String(input.name || "").trim();
   const phone = String(input.phone || "").trim() || null;
   const active = input.active === "1" || input.active === 1 || input.active === true ? 1 : 0;
+  const classId = Number(input.class_id);
 
   if (!id || !name) return { ok: false, error: "Invalid student details." };
 
-  const { error } = await service()
-    .from("students")
-    .update({ name, phone, active })
-    .eq("id", id);
+  const changes: { name: string; phone: string | null; active: number; class_id?: number } = {
+    name,
+    phone,
+    active,
+  };
+  if (Number.isFinite(classId) && classId > 0) changes.class_id = classId;
+
+  const { error } = await service().from("students").update(changes).eq("id", id);
   if (error) return fail(new Error(error.message), "Could not update the student.");
   return { ok: true };
 }

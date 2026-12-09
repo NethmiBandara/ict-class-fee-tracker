@@ -1,10 +1,12 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
 import { createStudent } from "@/lib/class-actions";
 import type { ActionResult } from "@/lib/types";
 
 export function StudentForm({ classId }: { classId: number }) {
+  const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -24,6 +26,7 @@ export function StudentForm({ classId }: { classId: number }) {
           }
           setError(null);
           formRef.current?.reset();
+          router.refresh();
         });
       }}
     >
