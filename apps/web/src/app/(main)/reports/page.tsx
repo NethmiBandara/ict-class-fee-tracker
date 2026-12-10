@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { AttendanceReport } from "@/components/AttendanceReport";
+import { ClassRoster } from "@/components/ClassRoster";
 import { BarChart, IncomeChart } from "@/components/IncomeChart";
 import { StatCard } from "@/components/StatCard";
 import { StudentName } from "@/components/StudentName";
@@ -19,7 +20,7 @@ export const dynamic = "force-dynamic";
 export default async function ReportsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ year?: string; view?: string; classId?: string }>;
+  searchParams: Promise<{ year?: string; view?: string; classId?: string; attended?: string }>;
 }) {
   const params = await searchParams;
   const year = parseYear(params);
@@ -82,6 +83,8 @@ export default async function ReportsPage({
           </Suspense>
         </div>
       </section>
+
+      <ClassRoster date={params.attended} embedded />
 
       <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <div className="anim-fade-up anim-delay-1">

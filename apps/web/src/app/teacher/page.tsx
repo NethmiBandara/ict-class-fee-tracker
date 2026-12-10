@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { ClassRoster } from "@/components/ClassRoster";
 import { TeacherDashboard } from "@/components/TeacherDashboard";
 import { getViewer } from "@/lib/auth";
 import { loadTeacherClass } from "@/lib/class-data";
@@ -35,10 +34,5 @@ export default async function TeacherPage({
     );
   }
 
-  return (
-    <>
-      <ClassRoster date={params.day} paramName="day" />
-      <TeacherDashboard teacherName={viewer.displayName} data={loaded.data} />
-    </>
-  );
+  return <TeacherDashboard teacherName={viewer.displayName} data={loaded.data} />;
 }
