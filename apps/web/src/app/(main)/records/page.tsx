@@ -184,6 +184,7 @@ export default async function RecordsPage({
                 }`}
               >
                 {c.name}
+                {c.active === 1 ? "" : " · inactive"}
                 {c.billing_period === "weekly"
                   ? " · Month"
                   : c.billing_period === "daily"

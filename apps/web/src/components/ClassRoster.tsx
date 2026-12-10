@@ -20,7 +20,7 @@ export async function ClassRoster({
 }) {
   const attendedOn = date && /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : todayInColombo();
   const parts = getISOWeekParts(new Date(`${attendedOn}T00:00:00`));
-  const classes = await listClasses();
+  const classes = (await listClasses()).filter((cls) => cls.active === 1);
   const classChoices = classes.map((cls) => ({ id: cls.id, name: cls.name }));
   const groups = await Promise.all(
     classes.map(async (cls) => ({
