@@ -4,9 +4,11 @@ import { dayStatus, formatClassDate, formatLongDate, tallyAttendance, todayInCol
 import { SignOutButton } from "@/components/SignOutButton";
 import { StatCard } from "@/components/StatCard";
 import { StudentCheckIn } from "@/components/StudentCheckIn";
+import { StudentPhoto } from "@/components/StudentPhoto";
 import { getViewer } from "@/lib/auth";
 import { loadAttendanceByNumber, loadOwnRecord } from "@/lib/class-data";
 import { SetupGate } from "@/lib/setup";
+import { loadStudentPhoto } from "@/lib/student-photo";
 import { readStudentSession } from "@/lib/student-session";
 
 export const dynamic = "force-dynamic";
@@ -48,6 +50,7 @@ export default async function StudentPage() {
     );
   }
 
+  const photoUrl = await loadStudentPhoto(loaded.studentCode);
   const today = todayInColombo();
   const tally = tallyAttendance(loaded.classDays, loaded.presentDates, today);
   const todayKind = loaded.classDays.find((day) => day.classDate === today)?.kind ?? null;
@@ -85,6 +88,8 @@ export default async function StudentPage() {
           <SignOutButton next="/login/student" />
         </div>
       </header>
+
+      <StudentPhoto name={loaded.displayName} photoUrl={photoUrl} />
 
       <section className="panel space-y-3 p-4">
         <p className="text-sm font-semibold">{todayCopy}</p>

@@ -2,6 +2,7 @@
 
 import type { CheckInResult } from "@ict/core";
 import { useActionState, useEffect, useRef, useState } from "react";
+import { CheckInHello } from "@/components/CheckInHello";
 import { classroomCheckIn } from "@/lib/actions";
 
 function colomboHeading(now: Date): string {
@@ -74,17 +75,7 @@ export function ClassroomBoard() {
 
       <div aria-live="polite" className="min-h-28">
         {state?.ok ? (
-          <div className="rounded-3xl bg-[var(--accent-soft)] px-6 py-8 text-center">
-            <p className="text-lg font-bold uppercase tracking-wide text-[var(--accent-strong)]">
-              Present
-            </p>
-            <p
-              className="mt-2 text-4xl font-semibold sm:text-5xl"
-              style={{ fontFamily: "var(--font-display), serif" }}
-            >
-              {state.displayName}
-            </p>
-          </div>
+          <CheckInHello name={state.displayName} photoUrl={state.photoUrl} note={state.note} />
         ) : null}
         {state && !state.ok ? (
           <div className="rounded-3xl bg-[var(--coral-soft)] px-6 py-8 text-center" role="alert">
