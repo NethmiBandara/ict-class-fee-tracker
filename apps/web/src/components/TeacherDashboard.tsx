@@ -252,7 +252,7 @@ export function TeacherDashboard({
             Students
           </h2>
           <p className="text-sm text-[var(--muted)]">
-            Add a name. The next number, like IT001, is the student sign-in. No password.
+            Add a name. The next number, like ICT001, is the student sign-in and shows in front of the name. Students already on IT001–IT035 keep those numbers. No password.
           </p>
         </div>
         <PendingForm action={createStudent} submitLabel="Add student">
