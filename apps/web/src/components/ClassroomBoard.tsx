@@ -50,7 +50,7 @@ export function ClassroomBoard() {
           Mark present
         </h1>
         <p className="mt-3 text-xl text-[var(--muted)] sm:text-2xl">
-          {heading || "Today"} · Enter your number, like IT001
+          {heading || "Today"} · Enter your number, like IT001 or ICT001
         </p>
       </div>
 

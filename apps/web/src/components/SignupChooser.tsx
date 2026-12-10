@@ -16,8 +16,8 @@ export function SignupChooser({ teacherExists }: { teacherExists: boolean }) {
             The teacher account is ready
           </h1>
           <p>
-            Students do not make a password here. The teacher adds a name, and the class gives a number
-            like IT001. That number is the student sign-in.
+            Students do not make a password here. The teacher adds a name, and a new student gets the
+            next number, like ICT001. Students already on IT001–IT035 keep those numbers.
           </p>
           <Link className="btn-student w-full py-3 text-center" href="/login/student">
             Student sign-in
@@ -31,7 +31,7 @@ export function SignupChooser({ teacherExists }: { teacherExists: boolean }) {
         <span className="classroom-entry-pulse" aria-hidden="true" />
         <span className="classroom-entry-copy">
           <span className="classroom-entry-kicker">Student</span>
-          <span className="classroom-entry-title">Sign in with IT001</span>
+          <span className="classroom-entry-title">Sign in with your number</span>
           <span className="classroom-entry-note">Attendance history.</span>
         </span>
         <span className="classroom-entry-go" aria-hidden="true">

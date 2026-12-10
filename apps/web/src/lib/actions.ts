@@ -120,7 +120,7 @@ export async function signInWithStudentNumber(
 ): Promise<ActionResult> {
   const code = normalizeStudentCode(String(formData.get("studentCode") ?? ""));
   if (!isStudentNumber(code)) {
-    return { ok: false, error: "Enter your student number, like IT001." };
+    return { ok: false, error: "Enter your student number, like IT001 or ICT001." };
   }
 
   const service = createServiceClient();
@@ -173,7 +173,7 @@ export async function signUp(
   if (!wantsTeacher || teacherTaken) {
     return {
       ok: false,
-      error: "Students do not create a password. Sign in with the student number from the teacher, like IT001.",
+      error: "Students do not create a password. Sign in with the student number from the teacher, like IT001 or ICT001.",
     };
   }
 

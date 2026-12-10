@@ -1,6 +1,7 @@
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const CODE_RE = /^[A-Z0-9][A-Z0-9-]{1,31}$/;
-const STUDENT_NUMBER_RE = /^IT(\d{3,4})$/;
+const STUDENT_NUMBER_RE = /^IC?T(\d{3,4})$/;
+const NEW_STUDENT_NUMBER_RE = /^ICT(\d{3,4})$/;
 const DATE_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
 const PERIOD_RE = /^(\d{4})-(0[1-9]|1[0-2])$/;
 
@@ -28,7 +29,7 @@ export function isStudentCode(value: string): boolean {
   return CODE_RE.test(value);
 }
 
-/** Class numbers look like IT001. */
+/** Existing class numbers look like IT001. New ones look like ICT001. */
 export function isStudentNumber(value: string): boolean {
   const match = STUDENT_NUMBER_RE.exec(value);
   if (!match) return false;
@@ -38,7 +39,7 @@ export function isStudentNumber(value: string): boolean {
 export function nextStudentNumber(existing: string[]): string {
   let max = 0;
   for (const code of existing) {
-    const match = STUDENT_NUMBER_RE.exec(code);
+    const match = NEW_STUDENT_NUMBER_RE.exec(code);
     if (!match) continue;
     max = Math.max(max, Number(match[1]));
   }
@@ -46,7 +47,7 @@ export function nextStudentNumber(existing: string[]): string {
   if (next > 9999) {
     throw new Error("No student numbers left.");
   }
-  return `IT${String(next).padStart(3, "0")}`;
+  return `ICT${String(next).padStart(3, "0")}`;
 }
 
 export function isPassword(value: string): boolean {

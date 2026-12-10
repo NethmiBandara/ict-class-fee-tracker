@@ -19,7 +19,7 @@ export function StudentNumberForm({ featured = false }: { featured?: boolean }) 
         placeholder="IT001"
         required
         minLength={5}
-        maxLength={6}
+        maxLength={7}
       />
       {state && !state.ok ? (
         <p className="rounded-xl bg-[var(--coral-soft)] px-3 py-2 text-sm text-[#9f3b2e]" role="alert">
