@@ -1294,6 +1294,70 @@ table.data tr:last-child td {
   box-shadow: 0 0 0 4px color-mix(in oklab, var(--accent) 25%, white);
 }
 
+.checkin-hello {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.7rem;
+  border-radius: 1.75rem;
+  padding: 1.75rem 1.25rem 1.5rem;
+  text-align: center;
+  background:
+    radial-gradient(circle at top, rgb(255 244 214 / 95%), transparent 58%),
+    var(--accent-soft);
+  animation: checkin-pop 280ms ease;
+}
+
+.checkin-photo {
+  width: 8.5rem;
+  height: 8.5rem;
+  border-radius: 999px;
+  object-fit: cover;
+  border: 4px solid white;
+  box-shadow: 0 12px 28px rgb(15 138 126 / 18%);
+  background: white;
+}
+
+.checkin-photo-empty {
+  display: grid;
+  place-items: center;
+  font-size: 2.6rem;
+  font-weight: 700;
+  color: var(--accent-strong);
+}
+
+.student-photo-card {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 1.1rem;
+  background: white;
+  padding: 0.9rem;
+}
+
+.student-photo-face {
+  width: 4.75rem;
+  height: 4.75rem;
+  flex: 0 0 auto;
+  border-radius: 999px;
+  object-fit: cover;
+  background: var(--accent-soft);
+}
+
+.student-photo-empty {
+  display: grid;
+  place-items: center;
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: var(--accent-strong);
+}
+
+@keyframes checkin-pop {
+  from { transform: scale(0.96); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
 .student-stage {
   position: relative;
   display: grid;
@@ -1453,6 +1517,7 @@ table.data tr:last-child td {
   .auth-spinner,
   .auth-google,
   .classroom-input,
+  .checkin-hello,
   .signup-glide,
   .signup-panel,
   .signup-tab-mark,

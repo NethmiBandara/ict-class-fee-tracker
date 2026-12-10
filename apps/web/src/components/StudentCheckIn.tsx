@@ -18,7 +18,7 @@ export function StudentCheckIn({ code }: { code: string }) {
       </button>
       {state?.ok ? (
         <p className="rounded-xl bg-[var(--accent-soft)] px-3 py-2 text-sm font-semibold text-[var(--accent-strong)]" role="status">
-          Present today, {state.displayName}.
+          {state.note}
         </p>
       ) : null}
       {state && !state.ok ? (
