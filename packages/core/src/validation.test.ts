@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { isStudentNumber, nextStudentNumber } from "./validation.ts";
+import { isStudentNumber, nextStudentNumber, normalizeStudentNumber } from "./validation.ts";
 
 test("student numbers keep IT001 and accept ICT001", () => {
   assert.equal(isStudentNumber("IT001"), true);
@@ -14,6 +14,15 @@ test("student numbers keep IT001 and accept ICT001", () => {
   assert.equal(isStudentNumber("S1"), false);
   assert.equal(isStudentNumber("IT01"), false);
   assert.equal(isStudentNumber("ICT01"), false);
+});
+
+test("a typed student number can include spaces or hidden characters", () => {
+  assert.equal(normalizeStudentNumber(" IT001 "), "IT001");
+  assert.equal(normalizeStudentNumber("it 001"), "IT001");
+  assert.equal(normalizeStudentNumber("IT-001"), "IT001");
+  assert.equal(normalizeStudentNumber("ICT001\u200b"), "ICT001");
+  assert.equal(isStudentNumber(normalizeStudentNumber("IT 001")), true);
+  assert.equal(isStudentNumber(normalizeStudentNumber("ict-002")), true);
 });
 
 test("the next student number is the next ICT number", () => {

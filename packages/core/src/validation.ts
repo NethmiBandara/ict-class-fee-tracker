@@ -25,6 +25,11 @@ export function normalizeStudentCode(value: string): string {
   return value.trim().toUpperCase();
 }
 
+/** Login numbers ignore spaces, hyphens, and hidden characters. IT001 and ICT001 stay intact. */
+export function normalizeStudentNumber(value: string): string {
+  return value.toUpperCase().replace(/[^A-Z0-9]/g, "");
+}
+
 export function isStudentCode(value: string): boolean {
   return CODE_RE.test(value);
 }

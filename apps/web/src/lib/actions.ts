@@ -18,6 +18,7 @@ import {
   normalizeEmail,
   normalizeNote,
   normalizeStudentCode,
+  normalizeStudentNumber,
   todayInColombo,
   type ActionResult,
   type CheckInResult,
@@ -123,7 +124,7 @@ export async function signInWithStudentNumber(
   _prev: ActionResult | null,
   formData: FormData,
 ): Promise<ActionResult> {
-  const code = normalizeStudentCode(String(formData.get("studentCode") ?? ""));
+  const code = normalizeStudentNumber(String(formData.get("studentCode") ?? ""));
   if (!isStudentNumber(code)) {
     return { ok: false, error: "Enter your student number, like IT001 or ICT001." };
   }

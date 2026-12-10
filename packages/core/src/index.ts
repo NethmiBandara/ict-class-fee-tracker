@@ -29,6 +29,7 @@ export {
   normalizeEmail,
   normalizeNote,
   normalizeStudentCode,
+  normalizeStudentNumber,
 } from "./validation";
 
 export type ActionResult =
