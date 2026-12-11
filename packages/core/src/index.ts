@@ -9,6 +9,7 @@ export {
 
 export {
   currentPeriod,
+  datesInPeriod,
   formatClassDate,
   formatLKR,
   formatLongDate,

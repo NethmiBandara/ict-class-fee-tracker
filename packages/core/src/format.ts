@@ -31,6 +31,12 @@ export function formatLongDate(iso: string): string {
   }).format(date);
 }
 
+export function datesInPeriod(dates: readonly string[], period: string): string[] {
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(period)) return [];
+  const prefix = `${period}-`;
+  return dates.filter((date) => date.startsWith(prefix));
+}
+
 export function formatPeriod(period: string): string {
   const match = /^(\d{4})-(\d{2})$/.exec(period);
   if (!match) return period;

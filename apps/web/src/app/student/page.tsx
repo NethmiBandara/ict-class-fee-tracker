@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { dayStatus, formatClassDate, formatLongDate, tallyAttendance, todayInColombo } from "@ict/core";
+import { formatClassDate, formatLongDate, tallyAttendance, todayInColombo } from "@ict/core";
 import { SignOutButton } from "@/components/SignOutButton";
 import { StatCard } from "@/components/StatCard";
 import { StudentCheckIn } from "@/components/StudentCheckIn";
+import { StudentPayments } from "@/components/StudentPayments";
 import { StudentPhoto } from "@/components/StudentPhoto";
 import { getViewer } from "@/lib/auth";
 import { loadAttendanceByNumber, loadOwnRecord } from "@/lib/class-data";
@@ -34,6 +35,7 @@ export default async function StudentPage() {
               studentCode: viewer.studentCode ?? number,
               classDays: result.classDays,
               presentDates: result.presentDates,
+              payments: result.payments,
             }
           : result,
       )
@@ -53,20 +55,6 @@ export default async function StudentPage() {
   const photoUrl = await loadStudentPhoto(loaded.studentCode);
   const today = todayInColombo();
   const tally = tallyAttendance(loaded.classDays, loaded.presentDates, today);
-  const todayKind = loaded.classDays.find((day) => day.classDate === today)?.kind ?? null;
-  const status = dayStatus({
-    kind: todayKind,
-    date: today,
-    today,
-    present: loaded.presentDates.includes(today),
-  });
-  const todayCopy = {
-    present: "You are marked present today.",
-    absent: "Today is a class day and you are not marked present yet.",
-    holiday: "Today is a holiday. It is not an absence.",
-    "not-opened": "Today is not opened yet. You can still check in.",
-    upcoming: "Today has not started.",
-  }[status];
 
   return (
     <main className="mx-auto flex w-full max-w-lg flex-1 flex-col gap-5 px-4 py-6">
@@ -91,19 +79,17 @@ export default async function StudentPage() {
 
       <StudentPhoto name={loaded.displayName} photoUrl={photoUrl} />
 
-      <section className="panel space-y-3 p-4">
-        <p className="text-sm font-semibold">{todayCopy}</p>
+      <section className="panel p-4">
         <StudentCheckIn code={loaded.studentCode} />
       </section>
 
-      <section className="grid grid-cols-3 gap-2">
+      <section className="grid grid-cols-2 gap-2">
         <StatCard label="Present" value={String(tally.presentDates.length)} tone="good" />
-        <StatCard label="Absent" value={String(tally.absentDates.length)} tone="warn" />
         <StatCard label="Holidays" value={String(tally.holidayDates.length)} tone="accent" />
       </section>
 
       <DateList title="Present" dates={tally.presentDates} empty="No present marks yet." />
-      <DateList title="Absent" dates={tally.absentDates} empty="No absences. Holidays are not counted." />
+      <StudentPayments payments={loaded.payments} presentDates={tally.presentDates} />
       <DateList title="Holidays" dates={tally.holidayDates} empty="No holidays yet." />
     </main>
   );

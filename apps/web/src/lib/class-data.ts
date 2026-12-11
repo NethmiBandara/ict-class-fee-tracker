@@ -25,16 +25,19 @@ export type AttendanceMark = {
   classDate: string;
 };
 
-export type PaymentRow = {
+export type StudentPayment = {
   id: number;
-  studentId: string;
-  studentName: string;
-  studentCode: string;
   period: string;
   amountLkr: number;
   status: "due" | "paid";
   paidOn: string | null;
   note: string | null;
+};
+
+export type PaymentRow = StudentPayment & {
+  studentId: string;
+  studentName: string;
+  studentCode: string;
 };
 
 export type TeacherClassData = {
@@ -84,6 +87,27 @@ function readAttendance(value: unknown): AttendanceMark[] {
   });
 }
 
+function readStudentPayments(value: unknown): Array<StudentPayment & { studentId: string | null }> {
+  return rows(value).flatMap((row) => {
+    const id = typeof row.id === "number" ? row.id : Number(row.id);
+    const period = text(row.period);
+    const amountLkr = typeof row.amount_lkr === "number" ? row.amount_lkr : Number(row.amount_lkr);
+    const status = row.status === "paid" || row.status === "due" ? row.status : null;
+    if (!Number.isInteger(id) || !period || !status || !Number.isFinite(amountLkr)) return [];
+    return [
+      {
+        id,
+        studentId: text(row.student_id),
+        period,
+        amountLkr,
+        status,
+        paidOn: text(row.paid_on),
+        note: text(row.note),
+      },
+    ];
+  });
+}
+
 export async function loadTeacherClass(requestedDay: string | undefined): Promise<
   { ok: true; data: TeacherClassData } | { ok: false; error: string }
 > {
@@ -115,27 +139,15 @@ export async function loadTeacherClass(requestedDay: string | undefined): Promis
 
   const students = readStudents(studentsRes.data);
   const byId = new Map(students.map((student) => [student.id, student]));
-  const payments = rows(paymentsRes.data).flatMap((row): PaymentRow[] => {
-    const id = typeof row.id === "number" ? row.id : Number(row.id);
-    const studentId = text(row.student_id);
-    const period = text(row.period);
-    const amountLkr = typeof row.amount_lkr === "number" ? row.amount_lkr : Number(row.amount_lkr);
-    const status = row.status === "paid" || row.status === "due" ? row.status : null;
-    if (!Number.isInteger(id) || !studentId || !period || !status || !Number.isFinite(amountLkr)) {
-      return [];
-    }
-    const student = byId.get(studentId);
+  const payments = readStudentPayments(paymentsRes.data).flatMap((payment): PaymentRow[] => {
+    if (!payment.studentId) return [];
+    const student = byId.get(payment.studentId);
     return [
       {
-        id,
-        studentId,
+        ...payment,
+        studentId: payment.studentId,
         studentName: student?.displayName ?? "Student",
         studentCode: student?.studentCode ?? "",
-        period,
-        amountLkr,
-        status,
-        paidOn: text(row.paid_on),
-        note: text(row.note),
       },
     ];
   });
@@ -153,6 +165,13 @@ export async function loadTeacherClass(requestedDay: string | undefined): Promis
   };
 }
 
+function readPresentDates(value: unknown): string[] {
+  return rows(value).flatMap((row) => {
+    const classDate = text(row.class_date);
+    return classDate ? [classDate] : [];
+  });
+}
+
 export async function loadAttendanceByNumber(studentCode: string): Promise<
   | {
       ok: true;
@@ -160,6 +179,7 @@ export async function loadAttendanceByNumber(studentCode: string): Promise<
       studentCode: string;
       classDays: ClassDayRow[];
       presentDates: string[];
+      payments: StudentPayment[];
     }
   | { ok: false; error: string }
 > {
@@ -176,11 +196,16 @@ export async function loadAttendanceByNumber(studentCode: string): Promise<
     return { ok: false, error: "That student number is not in this class." };
   }
 
-  const [daysRes, attendanceRes] = await Promise.all([
+  const [daysRes, attendanceRes, paymentsRes] = await Promise.all([
     service.from("class_days").select("class_date, kind, note").order("class_date", { ascending: false }),
     service.from("tuition_attendance").select("class_date").eq("student_id", profile.data.id),
+    service
+      .from("tuition_payments")
+      .select("id, period, amount_lkr, status, paid_on, note")
+      .eq("student_id", profile.data.id)
+      .order("period", { ascending: false }),
   ]);
-  const error = daysRes.error || attendanceRes.error;
+  const error = daysRes.error || attendanceRes.error || paymentsRes.error;
   if (error) return { ok: false, error: friendlyDbError(error.message, "Attendance could not be loaded.") };
 
   return {
@@ -188,10 +213,8 @@ export async function loadAttendanceByNumber(studentCode: string): Promise<
     displayName: profile.data.display_name,
     studentCode: profile.data.student_code,
     classDays: readDays(daysRes.data),
-    presentDates: rows(attendanceRes.data).flatMap((row) => {
-      const classDate = text(row.class_date);
-      return classDate ? [classDate] : [];
-    }),
+    presentDates: readPresentDates(attendanceRes.data),
+    payments: readStudentPayments(paymentsRes.data),
   };
 }
 
@@ -200,7 +223,7 @@ export async function loadOwnRecord(studentId: string): Promise<
       ok: true;
       classDays: ClassDayRow[];
       presentDates: string[];
-      payments: Omit<PaymentRow, "studentId" | "studentName" | "studentCode">[];
+      payments: StudentPayment[];
     }
   | { ok: false; error: string }
 > {
@@ -222,31 +245,10 @@ export async function loadOwnRecord(studentId: string): Promise<
     return { ok: false, error: friendlyDbError(error.message, "Your record could not be loaded.") };
   }
 
-  const payments = rows(paymentsRes.data).flatMap((row): Omit<PaymentRow, "studentId" | "studentName" | "studentCode">[] => {
-    const id = typeof row.id === "number" ? row.id : Number(row.id);
-    const period = text(row.period);
-    const amountLkr = typeof row.amount_lkr === "number" ? row.amount_lkr : Number(row.amount_lkr);
-    const status = row.status === "paid" || row.status === "due" ? row.status : null;
-    if (!Number.isInteger(id) || !period || !status || !Number.isFinite(amountLkr)) return [];
-    return [
-      {
-        id,
-        period,
-        amountLkr,
-        status,
-        paidOn: text(row.paid_on),
-        note: text(row.note),
-      },
-    ];
-  });
-
   return {
     ok: true,
     classDays: readDays(daysRes.data),
-    presentDates: rows(attendanceRes.data).flatMap((row) => {
-      const classDate = text(row.class_date);
-      return classDate ? [classDate] : [];
-    }),
-    payments,
+    presentDates: readPresentDates(attendanceRes.data),
+    payments: readStudentPayments(paymentsRes.data),
   };
 }
