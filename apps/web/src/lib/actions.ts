@@ -11,13 +11,12 @@ import {
   isIsoDate,
   isPassword,
   isPeriod,
-  isStudentCode,
   isStudentNumber,
+  matchStoredStudentNumber,
   nextStudentNumber,
   normalizeDisplayName,
   normalizeEmail,
   normalizeNote,
-  normalizeStudentCode,
   normalizeStudentNumber,
   todayInColombo,
   type ActionResult,
@@ -120,27 +119,39 @@ export async function signIn(
   redirect(safeNext(String(formData.get("next") ?? ""), viewer.role));
 }
 
+async function assignedStudentNumber(
+  typed: string,
+  missing: string,
+): Promise<{ ok: true; code: string } | { ok: false; error: string }> {
+  const code = normalizeStudentNumber(typed);
+  if (!isStudentNumber(code)) {
+    return { ok: false, error: "Enter your student number, like IT23 or ICT001." };
+  }
+  const service = createServiceClient();
+  if (!service) return { ok: false, error: "Supabase is not connected yet." };
+  const existing = await service.from("profiles").select("student_code").eq("role", "student");
+  if (existing.error) {
+    return { ok: false, error: friendlyDbError(existing.error.message, "That number could not be checked.") };
+  }
+  const stored = matchStoredStudentNumber(
+    code,
+    (existing.data ?? []).map((row) => String(row.student_code ?? "")),
+  );
+  if (!stored) return { ok: false, error: missing };
+  return { ok: true, code: stored };
+}
+
 export async function signInWithStudentNumber(
   _prev: ActionResult | null,
   formData: FormData,
 ): Promise<ActionResult> {
-  const code = normalizeStudentNumber(String(formData.get("studentCode") ?? ""));
-  if (!isStudentNumber(code)) {
-    return { ok: false, error: "Enter your student number, like IT001 or ICT001." };
-  }
+  const assigned = await assignedStudentNumber(
+    String(formData.get("studentCode") ?? ""),
+    "That student number is not in this class.",
+  );
+  if (!assigned.ok) return assigned;
 
-  const service = createServiceClient();
-  if (!service) return { ok: false, error: "Supabase is not connected yet." };
-  const { data, error } = await service
-    .from("profiles")
-    .select("id")
-    .eq("role", "student")
-    .eq("student_code", code)
-    .maybeSingle();
-  if (error) return { ok: false, error: friendlyDbError(error.message, "That number could not be checked.") };
-  if (!data) return { ok: false, error: "That student number is not in this class." };
-
-  const sealed = sealStudentNumber(code);
+  const sealed = sealStudentNumber(assigned.code);
   if (!sealed) return { ok: false, error: "Sign-in could not be finished. Try again." };
   const jar = await cookies();
   jar.set(STUDENT_COOKIE, sealed, studentCookieOptions());
@@ -221,17 +232,17 @@ export async function classroomCheckIn(
   _prev: CheckInResult | null,
   formData: FormData,
 ): Promise<CheckInResult> {
-  const code = normalizeStudentCode(String(formData.get("studentCode") ?? ""));
-  if (!code) return { ok: false, error: "Enter a student ID." };
-  if (!isStudentCode(code)) {
-    return { ok: false, error: "That student ID is not registered." };
-  }
+  const assigned = await assignedStudentNumber(
+    String(formData.get("studentCode") ?? ""),
+    "That student ID is not registered.",
+  );
+  if (!assigned.ok) return assigned;
 
   const supabase = createAnonClient();
   if (!supabase) return { ok: false, error: "Supabase is not connected yet." };
 
   const { data, error } = await supabase.rpc("classroom_check_in", {
-    p_student_code: code,
+    p_student_code: assigned.code,
   });
   if (error) {
     return {
@@ -239,7 +250,7 @@ export async function classroomCheckIn(
       error: friendlyDbError(error.message, "Check-in could not be saved."),
     };
   }
-  return finishCheckIn(code, data);
+  return finishCheckIn(assigned.code, data);
 }
 
 export async function studentCheckIn(
@@ -251,14 +262,17 @@ export async function studentCheckIn(
     return { ok: false, error: "Sign in with your student account to check in." };
   }
 
-  const code = normalizeStudentCode(String(formData.get("studentCode") ?? ""));
-  if (!code) return { ok: false, error: "Enter your student ID." };
+  const assigned = await assignedStudentNumber(
+    String(formData.get("studentCode") ?? ""),
+    "That student ID is not registered.",
+  );
+  if (!assigned.ok) return assigned;
 
   const supabase = await createSupabaseServerClient();
   if (!supabase) return { ok: false, error: "Supabase is not connected yet." };
 
   const { data, error } = await supabase.rpc("student_check_in", {
-    p_student_code: code,
+    p_student_code: assigned.code,
   });
   if (error) {
     return {
@@ -266,7 +280,7 @@ export async function studentCheckIn(
       error: friendlyDbError(error.message, "Check-in could not be saved."),
     };
   }
-  return finishCheckIn(code, data);
+  return finishCheckIn(assigned.code, data);
 }
 
 async function finishCheckIn(code: string, data: unknown): Promise<CheckInResult> {

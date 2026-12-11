@@ -1,7 +1,8 @@
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const CODE_RE = /^[A-Z0-9][A-Z0-9-]{1,31}$/;
-const STUDENT_NUMBER_RE = /^IC?T(\d{3,4})$/;
-const NEW_STUDENT_NUMBER_RE = /^ICT(\d{3,4})$/;
+const STUDENT_NUMBER_RE = /^(ICT|IT)(\d{1,4})$/;
+const NEW_STUDENT_NUMBER_RE = /^ICT(\d{1,4})$/;
+const LEGACY_IT_COUNT = 35;
 const DATE_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
 const PERIOD_RE = /^(\d{4})-(0[1-9]|1[0-2])$/;
 
@@ -34,17 +35,62 @@ export function isStudentCode(value: string): boolean {
   return CODE_RE.test(value);
 }
 
-/** Existing class numbers look like IT001. New ones look like ICT001. */
+export type ParsedStudentNumber = {
+  prefix: "IT" | "ICT";
+  value: number;
+};
+
+/** Existing class numbers look like IT023. New ones look like ICT001. IT23 is the same student as IT023. */
+export function parseStudentNumber(value: string): ParsedStudentNumber | null {
+  const match = STUDENT_NUMBER_RE.exec(normalizeStudentNumber(value));
+  if (!match) return null;
+  const parsed = Number(match[2]);
+  if (parsed < 1 || parsed > 9999) return null;
+  return { prefix: match[1] as "IT" | "ICT", value: parsed };
+}
+
 export function isStudentNumber(value: string): boolean {
-  const match = STUDENT_NUMBER_RE.exec(value);
-  if (!match) return false;
-  return Number(match[1]) >= 1;
+  return parseStudentNumber(value) !== null;
+}
+
+export function sameStudentNumber(left: string, right: string): boolean {
+  const a = parseStudentNumber(left);
+  const b = parseStudentNumber(right);
+  return a !== null && b !== null && a.prefix === b.prefix && a.value === b.value;
+}
+
+/** The assigned code a typed number refers to. An exact code wins. Otherwise the one stored code with the same prefix and value. */
+export function matchStoredStudentNumber(typed: string, stored: readonly string[]): string | null {
+  if (!parseStudentNumber(typed)) return null;
+  const normalized = normalizeStudentNumber(typed);
+  const exact = stored.find((code) => normalizeStudentNumber(code) === normalized);
+  if (exact) return exact;
+  const matches = stored.filter((code) => sameStudentNumber(code, normalized));
+  return matches.length === 1 ? matches[0] : null;
+}
+
+/** Teacher lists show the assigned prefix. A stored IT or ICT code stays as it was assigned. */
+export function displayStudentNumber(value: number | string): string {
+  const raw = String(value).trim();
+  const parsed = parseStudentNumber(raw);
+  if (parsed) {
+    const normalized = normalizeStudentNumber(raw);
+    return `${parsed.prefix}${normalized.slice(parsed.prefix.length)}`;
+  }
+  if (/^\d{1,4}$/.test(raw)) {
+    const parsedNumber = Number(raw);
+    if (parsedNumber >= 1) {
+      const prefix = parsedNumber <= LEGACY_IT_COUNT ? "IT" : "ICT";
+      return `${prefix}${String(parsedNumber).padStart(3, "0")}`;
+    }
+  }
+  return raw;
 }
 
 export function nextStudentNumber(existing: string[]): string {
   let max = 0;
   for (const code of existing) {
-    const match = NEW_STUDENT_NUMBER_RE.exec(code);
+    const match = NEW_STUDENT_NUMBER_RE.exec(normalizeStudentNumber(code));
     if (!match) continue;
     max = Math.max(max, Number(match[1]));
   }
