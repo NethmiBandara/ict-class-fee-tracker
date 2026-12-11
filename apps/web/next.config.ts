@@ -55,6 +55,11 @@ loadRootSupabaseEnv();
 
 const nextConfig: NextConfig = {
   transpilePackages: ["@ict/core"],
+  experimental: {
+    serverActions: {
+      bodySizeLimit: "3mb",
+    },
+  },
 };
 
 export default nextConfig;

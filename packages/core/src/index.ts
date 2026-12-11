@@ -37,7 +37,7 @@ export type ActionResult =
   | { ok: false; error: string };
 
 export type CheckInResult =
-  | { ok: true; displayName: string }
+  | { ok: true; displayName: string; photoUrl: string | null; note: string }
   | { ok: false; error: string };
 
 export {

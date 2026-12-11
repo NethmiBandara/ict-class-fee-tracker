@@ -32,10 +32,12 @@ import { openLegacyPasswordSession } from "@/lib/legacy-account";
 import { friendlyDbError } from "@/lib/errors";
 import {
   STUDENT_COOKIE,
+  readStudentSession,
   sealStudentNumber,
   studentCookieOptions,
 } from "@/lib/student-session";
 import { createSupabaseServerClient } from "@/lib/supabase";
+import { checkInNote, imageKind, loadStudentPhoto } from "@/lib/student-photo";
 
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -52,9 +54,12 @@ function readCheckIn(data: unknown): CheckInResult {
   }
   const row = data as { ok?: boolean; error?: string; display_name?: string };
   if (row.ok) {
+    const displayName = typeof row.display_name === "string" ? row.display_name : "Present";
     return {
       ok: true,
-      displayName: typeof row.display_name === "string" ? row.display_name : "Present",
+      displayName,
+      photoUrl: null,
+      note: checkInNote(displayName),
     };
   }
   return {
@@ -234,9 +239,7 @@ export async function classroomCheckIn(
       error: friendlyDbError(error.message, "Check-in could not be saved."),
     };
   }
-  const result = readCheckIn(data);
-  if (result.ok) refreshClass();
-  return result;
+  return finishCheckIn(code, data);
 }
 
 export async function studentCheckIn(
@@ -263,9 +266,85 @@ export async function studentCheckIn(
       error: friendlyDbError(error.message, "Check-in could not be saved."),
     };
   }
+  return finishCheckIn(code, data);
+}
+
+async function finishCheckIn(code: string, data: unknown): Promise<CheckInResult> {
   const result = readCheckIn(data);
-  if (result.ok) refreshClass();
-  return result;
+  if (!result.ok) return result;
+  refreshClass();
+  return { ...result, photoUrl: await loadStudentPhoto(code) };
+}
+
+const PHOTO_BYTES = 2 * 1024 * 1024;
+
+export async function uploadStudentPhoto(formData: FormData): Promise<ActionResult> {
+  const viewer = await getViewer();
+  if (viewer?.role === "teacher") {
+    return { ok: false, error: "Sign in with your student number to add a photo." };
+  }
+  const code =
+    viewer?.role === "student" && viewer.studentCode
+      ? viewer.studentCode
+      : await readStudentSession();
+  if (!code) return { ok: false, error: "Sign in with your student number first." };
+
+  const file = formData.get("photo");
+  if (!(file instanceof File) || file.size === 0) {
+    return { ok: false, error: "Choose a photo first." };
+  }
+  if (file.size > PHOTO_BYTES) return { ok: false, error: "Use a photo under 2 MB." };
+
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const kind = imageKind(bytes);
+  if (!kind) return { ok: false, error: "Use a JPG, PNG, or WebP photo." };
+
+  const service = createServiceClient();
+  if (!service) return { ok: false, error: "Supabase is not connected yet." };
+
+  const profile = await service
+    .from("profiles")
+    .select("id, photo_path")
+    .eq("role", "student")
+    .eq("student_code", code)
+    .maybeSingle();
+  if (profile.error) {
+    const missing = /photo_path|schema cache|column/i.test(profile.error.message);
+    return {
+      ok: false,
+      error: missing
+        ? "Photo storage is not ready yet. Run the student photo migration in Supabase."
+        : friendlyDbError(profile.error.message, "The photo could not be saved."),
+    };
+  }
+  if (!profile.data?.id) return { ok: false, error: "That student number is not in this class." };
+
+  const ext = kind === "jpeg" ? "jpg" : kind;
+  const path = `${String(profile.data.id).toLowerCase()}/photo.${ext}`;
+  const contentType = kind === "jpeg" ? "image/jpeg" : kind === "png" ? "image/png" : "image/webp";
+  const uploaded = await service.storage.from("student-photos").upload(path, bytes, {
+    upsert: true,
+    contentType,
+    cacheControl: "60",
+  });
+  if (uploaded.error) {
+    return {
+      ok: false,
+      error: "The photo could not be saved. Run the student photo migration in Supabase, then try again.",
+    };
+  }
+
+  const previous = typeof profile.data.photo_path === "string" ? profile.data.photo_path : null;
+  if (previous && previous !== path) {
+    await service.storage.from("student-photos").remove([previous]);
+  }
+
+  const saved = await service.from("profiles").update({ photo_path: path }).eq("id", profile.data.id);
+  if (saved.error) {
+    return { ok: false, error: friendlyDbError(saved.error.message, "The photo could not be saved.") };
+  }
+  refreshClass();
+  return { ok: true, message: "Photo saved." };
 }
 
 async function classDateFrom(formData: FormData): Promise<string | null> {
