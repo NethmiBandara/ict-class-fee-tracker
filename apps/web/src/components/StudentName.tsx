@@ -1,3 +1,4 @@
+import { displayStudentNumber } from "@ict/core";
 import Link from "next/link";
 
 export function StudentName({
@@ -11,7 +12,7 @@ export function StudentName({
 }) {
   const content = (
     <span className="inline-flex max-w-full flex-wrap items-baseline gap-x-2 gap-y-0.5">
-      <span className="student-id">{id}</span>
+      <span className="student-id">{displayStudentNumber(id)}</span>
       <span className="font-medium">{name}</span>
     </span>
   );

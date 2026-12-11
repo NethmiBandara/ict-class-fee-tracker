@@ -50,7 +50,7 @@ export function StudentNumberForm({ featured = false }: { featured?: boolean }) 
           sessionStorage.setItem(DRAFT_KEY, next);
         }}
         required
-        minLength={5}
+        minLength={3}
         maxLength={12}
       />
       {state && !state.ok ? (
