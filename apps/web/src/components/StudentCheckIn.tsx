@@ -10,9 +10,6 @@ export function StudentCheckIn({ code }: { code: string }) {
   return (
     <form action={formAction} className="space-y-3">
       <input type="hidden" name="studentCode" value={code} />
-      <p className="text-sm text-[var(--muted)]">
-        This marks {code} present for today. No password.
-      </p>
       <button className="btn-student w-full py-3 text-base" type="submit" disabled={pending}>
         {pending ? "Checking in…" : "I'm here today"}
       </button>
