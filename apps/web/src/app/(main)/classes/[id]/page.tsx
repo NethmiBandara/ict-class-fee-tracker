@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { AttendanceToggle } from "@/components/AttendanceToggle";
 import { ClassForm } from "@/components/ClassForm";
+import { ConfirmSubmit } from "@/components/ConfirmSubmit";
 import { DayPicker } from "@/components/DayPicker";
 import { HolidayToggle } from "@/components/HolidayToggle";
 import { PaymentToggle } from "@/components/PaymentToggle";
@@ -22,6 +23,7 @@ import {
   WEEKS_PER_FEE_MONTH,
 } from "@/lib/format";
 import type { BillingPeriod, FeeSlot } from "@/lib/types";
+import { setClassActive } from "@/lib/class-actions";
 import { getClass, getClassDayHoliday, listClasses, listStudentsByClass } from "@/lib/queries";
 
 export const dynamic = "force-dynamic";
@@ -83,7 +85,9 @@ export default async function ClassDetailPage({
     getClassDayHoliday(id, date),
     listClasses(),
   ]);
-  const classChoices = classes.map((item) => ({ id: item.id, name: item.name }));
+  const classChoices = classes
+    .filter((item) => item.active === 1 || item.id === cls.id)
+    .map((item) => ({ id: item.id, name: item.name }));
   const isHoliday = Boolean(holiday);
   const legacyWeekHoliday = Boolean(holiday && !holiday.holiday_on);
   const active = students.filter((s) => s.active === 1);
@@ -122,6 +126,11 @@ export default async function ClassDetailPage({
               >
                 {cls.name}
               </h1>
+              {cls.active === 1 ? null : (
+                <p className="mt-2 text-sm text-[var(--muted)]">
+                  Deactivated. It stays in records, and its students, attendance, and payments are kept. It is hidden from the day-to-day class lists.
+                </p>
+              )}
               <p className="mt-1 text-[var(--muted)]">
                 Fee {formatLKR(cls.monthly_fee)} {feeUnit(billingPeriod)} ·{" "}
                 {periodText} · {present} present
@@ -148,6 +157,20 @@ export default async function ClassDetailPage({
             billing_period: cls.billing_period,
           }}
         />
+        <form className="mt-4">
+          <input type="hidden" name="id" value={cls.id} />
+          <input type="hidden" name="active" value={cls.active === 1 ? "0" : "1"} />
+          <ConfirmSubmit
+            action={setClassActive}
+            label={cls.active === 1 ? "Deactivate class" : "Activate class"}
+            message={
+              cls.active === 1
+                ? `Deactivate "${cls.name}"? It leaves the day-to-day lists. Students, attendance, and payments stay.`
+                : `Activate "${cls.name}" again?`
+            }
+            className="btn-ghost"
+          />
+        </form>
       </section>
 
       <section className="panel p-4 sm:p-5">
@@ -185,7 +208,6 @@ export default async function ClassDetailPage({
           </p>
         ) : null}
         <PresentByDateForm
-          key={date}
           classId={cls.id}
           defaultDate={date}
           disabled={isHoliday}

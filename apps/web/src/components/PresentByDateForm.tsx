@@ -1,10 +1,8 @@
 "use client";
 
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState, useTransition } from "react";
-import { setAttendanceByDate } from "@/lib/class-actions";
+import { presentForDate, setAttendanceByDate } from "@/lib/class-actions";
 import { StudentName } from "@/components/StudentName";
-import { getISOWeekParts } from "@/lib/format";
 
 type StudentOption = {
   id: number;
@@ -23,34 +21,51 @@ export function PresentByDateForm({
   students: StudentOption[];
   disabled?: boolean;
 }) {
-  const router = useRouter();
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
   const [pending, startTransition] = useTransition();
+  const [date, setDate] = useState(defaultDate);
   const [selected, setSelected] = useState<number[]>(() =>
-    students.filter((s) => s.attended).map((s) => s.id),
+    students.filter((student) => student.attended).map((student) => student.id),
   );
+  const [holiday, setHoliday] = useState(Boolean(disabled));
+  const [loadingDate, setLoadingDate] = useState(false);
   const [error, setError] = useState("");
+  const pageKey = `${defaultDate}|${disabled ? 1 : 0}|${students
+    .map((student) => `${student.id}:${student.attended ? 1 : 0}`)
+    .join(",")}`;
+  const [seenPageKey, setSeenPageKey] = useState(pageKey);
+  if (seenPageKey !== pageKey) {
+    setSeenPageKey(pageKey);
+    setDate(defaultDate);
+    setSelected(students.filter((student) => student.attended).map((student) => student.id));
+    setHoliday(Boolean(disabled));
+  }
 
-  function goToDate(nextDate: string) {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(nextDate) || nextDate === defaultDate) return;
-    const parts = getISOWeekParts(new Date(`${nextDate}T00:00:00`));
-    const params = new URLSearchParams(searchParams.toString());
-    params.set("year", String(parts.year));
-    params.set("week", String(parts.week));
-    params.set("date", nextDate);
-    router.push(`${pathname}?${params.toString()}`);
+  async function goToDate(nextDate: string) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(nextDate) || nextDate === date) return;
+    const previous = date;
+    setDate(nextDate);
+    setError("");
+    setLoadingDate(true);
+    const result = await presentForDate(classId, nextDate);
+    setLoadingDate(false);
+    if (!result.ok) {
+      setDate(previous);
+      setError(result.error);
+      return;
+    }
+    setHoliday(result.holiday);
+    setSelected(result.presentIds);
   }
 
   function toggle(id: number) {
     setSelected((current) =>
-      current.includes(id)
-        ? current.filter((value) => value !== id)
-        : [...current, id],
+      current.includes(id) ? current.filter((value) => value !== id) : [...current, id],
     );
   }
 
   if (students.length === 0) return null;
+
+  const locked = holiday || pending || loadingDate;
 
   return (
     <form
@@ -58,16 +73,13 @@ export function PresentByDateForm({
       onSubmit={(e) => {
         e.preventDefault();
         setError("");
-        if (
-          selected.length === 0 &&
-          !confirm("Mark everyone absent on this class day?")
-        ) {
+        if (selected.length === 0 && !confirm("Mark everyone absent on this class day?")) {
           return;
         }
         startTransition(async () => {
           const fd = new FormData();
           fd.set("class_id", String(classId));
-          fd.set("attended_on", defaultDate);
+          fd.set("attended_on", date);
           for (const id of selected) fd.append("student_id", String(id));
           const result = await setAttendanceByDate(fd);
           if (!result.ok) setError(result.error);
@@ -81,14 +93,23 @@ export function PresentByDateForm({
             type="date"
             name="attended_on"
             className="field"
-            value={defaultDate}
-            disabled={disabled || pending}
-            onChange={(e) => goToDate(e.target.value)}
+            value={date}
+            aria-busy={loadingDate}
+            disabled={pending}
+            onChange={(event) => {
+              void goToDate(event.target.value);
+            }}
             required
           />
+          {loadingDate ? <span className="mt-1 block text-xs text-[var(--muted)]">Updating this date…</span> : null}
         </label>
         <div>
           <p className="mb-1 text-sm text-[var(--muted)]">Present students</p>
+          {holiday ? (
+            <p className="mb-2 rounded-lg bg-[var(--gold-soft)] px-3 py-2 text-sm text-[#7a5a00]">
+              This date is a holiday. It will not count toward fees.
+            </p>
+          ) : null}
           <div className="flex flex-wrap gap-2">
             {students.map((student) => {
               const checked = selected.includes(student.id);
@@ -107,7 +128,7 @@ export function PresentByDateForm({
                     value={student.id}
                     className="accent-[var(--accent)]"
                     checked={checked}
-                    disabled={disabled || pending}
+                    disabled={locked}
                     onChange={() => toggle(student.id)}
                   />
                   <StudentName id={student.id} name={student.name} />
@@ -118,11 +139,7 @@ export function PresentByDateForm({
         </div>
       </div>
       {error ? <p className="text-sm text-[var(--coral)]">{error}</p> : null}
-      <button
-        type="submit"
-        className="btn-primary"
-        disabled={disabled || pending}
-      >
+      <button type="submit" className="btn-primary" disabled={locked}>
         {pending ? "Saving…" : "Save present students"}
       </button>
     </form>

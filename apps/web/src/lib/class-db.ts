@@ -4,11 +4,30 @@ import { createServiceClient } from "@ict/core/server";
 
 export type BillingPeriod = "monthly" | "weekly" | "daily";
 
+/** Stored at the start of classes.name. The visible name stays the same. */
+export const INACTIVE_CLASS_PREFIX = "§ ";
+
+export function classIsActive(storedName: string): boolean {
+  return !storedName.startsWith(INACTIVE_CLASS_PREFIX);
+}
+
+export function classDisplayName(storedName: string): string {
+  return classIsActive(storedName)
+    ? storedName
+    : storedName.slice(INACTIVE_CLASS_PREFIX.length);
+}
+
+export function classStoredName(displayName: string, active: boolean): string {
+  const clean = classDisplayName(displayName.trim());
+  return active ? clean : `${INACTIVE_CLASS_PREFIX}${clean}`;
+}
+
 export type ClassRow = {
   id: number;
   name: string;
   monthly_fee: number;
   billing_period: BillingPeriod;
+  active: number;
   created_at: string;
 };
 
@@ -76,6 +95,7 @@ async function openDb(): Promise<DatabaseSync> {
       name TEXT,
       monthly_fee INTEGER,
       billing_period TEXT,
+      active INTEGER,
       created_at TEXT
     );
     CREATE TABLE students (
@@ -117,10 +137,18 @@ async function openDb(): Promise<DatabaseSync> {
   `);
 
   const insertClass = db.prepare(
-    "INSERT INTO classes (id, name, monthly_fee, billing_period, created_at) VALUES (?, ?, ?, ?, ?)",
+    "INSERT INTO classes (id, name, monthly_fee, billing_period, active, created_at) VALUES (?, ?, ?, ?, ?, ?)",
   );
   for (const row of classes.data ?? []) {
-    insertClass.run(row.id, row.name, asInt(row.monthly_fee), row.billing_period, asText(row.created_at));
+    const storedName = asText(row.name);
+    insertClass.run(
+      row.id,
+      classDisplayName(storedName),
+      asInt(row.monthly_fee),
+      row.billing_period,
+      classIsActive(storedName) ? 1 : 0,
+      asText(row.created_at),
+    );
   }
   const insertStudent = db.prepare(
     "INSERT INTO students (id, class_id, name, phone, active, created_at) VALUES (?, ?, ?, ?, ?, ?)",

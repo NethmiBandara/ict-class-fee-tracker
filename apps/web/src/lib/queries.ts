@@ -486,7 +486,7 @@ export async function getClassMonthlyStats(
 ): Promise<ClassMonthlyStat[]> {
   const [classes, rows, monthlyIncome] = await Promise.all([
     sqlAll<ClassRow>(
-      `SELECT * FROM classes WHERE billing_period IN ('monthly', 'weekly') ORDER BY name COLLATE NOCASE`,
+      `SELECT * FROM classes WHERE active = 1 AND billing_period IN ('monthly', 'weekly') ORDER BY name COLLATE NOCASE`,
     ),
     listMonthlySlotStats(year, month),
     sqlAll<{ class_id: number; income: number }>(
@@ -549,7 +549,7 @@ export async function getClassMonthlyStats(
            WHERE year = ? AND month = ? AND slot >= 20000101
            GROUP BY student_id
          ) pay ON pay.student_id = s.id
-         WHERE c.billing_period = 'daily'
+         WHERE c.active = 1 AND c.billing_period = 'daily'
          GROUP BY c.id
          ORDER BY c.name COLLATE NOCASE`,
         [year, month],

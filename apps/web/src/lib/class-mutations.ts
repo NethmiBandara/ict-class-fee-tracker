@@ -1,5 +1,11 @@
 import { createServiceClient } from "@ict/core/server";
-import { sqlAll, sqlGet, type BillingPeriod } from "./class-db";
+import {
+  classIsActive,
+  classStoredName,
+  sqlAll,
+  sqlGet,
+  type BillingPeriod,
+} from "./class-db";
 import {
   dailyPaymentSlot,
   dailySlotToDate,
@@ -161,16 +167,64 @@ export async function updateClass(input: {
     return { ok: false, error: "Fee must be a valid amount." };
   }
 
+  const existing = await service().from("classes").select("name").eq("id", id).maybeSingle();
+  if (existing.error) return fail(new Error(existing.error.message), "Could not update class (name may be taken).");
+  const storedName = classStoredName(name, classIsActive(String(existing.data?.name || "")));
+
   const { error } = await service()
     .from("classes")
     .update({
-      name,
+      name: storedName,
       monthly_fee: Math.round(monthlyFee),
       billing_period: billingPeriod,
     })
     .eq("id", id);
   if (error) return fail(new Error(error.message), "Could not update class (name may be taken).");
   return { ok: true, id };
+}
+
+export async function setClassActive(input: {
+  id?: unknown;
+  active?: unknown;
+}): Promise<ActionResult> {
+  const id = Number(input.id);
+  const active = input.active === true || input.active === 1 || input.active === "1";
+  if (!id) return { ok: false, error: "Invalid class." };
+
+  const existing = await service().from("classes").select("name").eq("id", id).maybeSingle();
+  if (existing.error || !existing.data) {
+    return { ok: false, error: "Class not found." };
+  }
+  const { error } = await service()
+    .from("classes")
+    .update({ name: classStoredName(String(existing.data.name), active) })
+    .eq("id", id);
+  if (error) return fail(new Error(error.message), "Could not update this class.");
+  return { ok: true, id };
+}
+
+export async function presentForDate(
+  classId: number,
+  attendedOn: string,
+): Promise<
+  | { ok: true; presentIds: number[]; holiday: boolean }
+  | { ok: false; error: string }
+> {
+  if (!classId || !parseISODate(attendedOn)) {
+    return { ok: false, error: "Pick the class date." };
+  }
+  const rows = await sqlAll<{ id: number }>(
+    `SELECT s.id
+     FROM students s
+     JOIN attendance a ON a.student_id = s.id
+     WHERE s.class_id = ? AND s.active = 1 AND a.attended = 1 AND a.attended_on = ?`,
+    [classId, attendedOn],
+  );
+  return {
+    ok: true,
+    presentIds: rows.map((row) => row.id),
+    holiday: await isHolidayDate(classId, attendedOn),
+  };
 }
 
 export async function deleteClass(idRaw: unknown): Promise<ActionResult> {

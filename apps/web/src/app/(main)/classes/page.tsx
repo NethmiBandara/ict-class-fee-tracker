@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ClassForm } from "@/components/ClassForm";
 import { ConfirmSubmit } from "@/components/ConfirmSubmit";
-import { deleteClass } from "@/lib/class-actions";
+import { deleteClass, setClassActive } from "@/lib/class-actions";
 import { billingPeriodLabel, feeUnit, formatLKR } from "@/lib/format";
 import { listClasses } from "@/lib/queries";
 
@@ -9,6 +9,8 @@ export const dynamic = "force-dynamic";
 
 export default async function ClassesPage() {
   const classes = await listClasses();
+  const activeClasses = classes.filter((cls) => cls.active === 1);
+  const inactiveClasses = classes.filter((cls) => cls.active !== 1);
 
   return (
     <div className="space-y-6">
@@ -39,14 +41,16 @@ export default async function ClassesPage() {
         <div className="border-b border-[var(--line)] px-4 py-3">
           <h2 className="font-semibold">All classes</h2>
         </div>
-        {classes.length === 0 ? (
+        {activeClasses.length === 0 ? (
           <p className="px-4 py-8 text-sm text-[var(--muted)]">
-            No classes yet. Add your first ICT class above.
+            {inactiveClasses.length > 0
+              ? "No active classes. Deactivated classes stay in the list below."
+              : "No classes yet. Add your first ICT class above."}
           </p>
         ) : (
           <>
             <div className="mobile-card-list">
-              {classes.map((c) => (
+              {activeClasses.map((c) => (
                 <article key={c.id} className="mobile-card">
                   <div className="flex items-start justify-between gap-2">
                     <div>
@@ -76,6 +80,16 @@ export default async function ClassesPage() {
                     </Link>
                     <form>
                       <input type="hidden" name="id" value={c.id} />
+                      <input type="hidden" name="active" value="0" />
+                      <ConfirmSubmit
+                        action={setClassActive}
+                        label="Deactivate"
+                        message={`Deactivate "${c.name}"? It leaves the day-to-day lists. Students, attendance, and payments stay.`}
+                        className="btn-ghost"
+                      />
+                    </form>
+                    <form>
+                      <input type="hidden" name="id" value={c.id} />
                       <ConfirmSubmit
                         action={deleteClass}
                         label="Delete"
@@ -100,7 +114,7 @@ export default async function ClassesPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {classes.map((c) => (
+                  {activeClasses.map((c) => (
                     <tr key={c.id}>
                       <td>
                         <Link
@@ -141,6 +155,16 @@ export default async function ClassesPage() {
                           </Link>
                           <form>
                             <input type="hidden" name="id" value={c.id} />
+                            <input type="hidden" name="active" value="0" />
+                            <ConfirmSubmit
+                              action={setClassActive}
+                              label="Deactivate"
+                              message={`Deactivate "${c.name}"? It leaves the day-to-day lists. Students, attendance, and payments stay.`}
+                              className="btn-ghost"
+                            />
+                          </form>
+                          <form>
+                            <input type="hidden" name="id" value={c.id} />
                             <ConfirmSubmit
                               action={deleteClass}
                               label="Delete"
@@ -158,6 +182,48 @@ export default async function ClassesPage() {
           </>
         )}
       </section>
+
+      {inactiveClasses.length > 0 ? (
+        <section className="panel overflow-hidden">
+          <div className="border-b border-[var(--line)] px-4 py-3">
+            <h2 className="font-semibold">Deactivated</h2>
+            <p className="text-sm text-[var(--muted)]">
+              These stay in records. Students, attendance, and payments are kept.
+            </p>
+          </div>
+          <ul className="divide-y divide-[var(--line)]">
+            {inactiveClasses.map((cls) => (
+              <li key={cls.id} className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                  <Link href={`/classes/${cls.id}`} className="font-medium hover:text-[var(--accent)]">
+                    {cls.name}
+                  </Link>
+                  <p className="text-sm text-[var(--muted)]">
+                    {formatLKR(cls.monthly_fee)} {feeUnit(cls.billing_period)}
+                    {" · "}
+                    {cls.active_count} active students
+                  </p>
+                </div>
+                <div className="action-bar">
+                  <Link href={`/classes/${cls.id}`} className="btn-ghost">
+                    Open
+                  </Link>
+                  <form>
+                    <input type="hidden" name="id" value={cls.id} />
+                    <input type="hidden" name="active" value="1" />
+                    <ConfirmSubmit
+                      action={setClassActive}
+                      label="Activate"
+                      message={`Activate "${cls.name}" again?`}
+                      className="btn-ghost"
+                    />
+                  </form>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
     </div>
   );
 }

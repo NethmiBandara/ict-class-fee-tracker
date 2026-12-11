@@ -11,8 +11,10 @@ import {
   deleteStudent as deleteStudentRecord,
   markPaid as markPaidRecord,
   markUnpaid as markUnpaidRecord,
+  presentForDate as presentForDateRecord,
   setAttendance as setAttendanceRecord,
   setAttendanceByDate as setAttendanceByDateRecord,
+  setClassActive as setClassActiveRecord,
   setClassHoliday as setClassHolidayRecord,
   updateClass as updateClassRecord,
   updateStudent as updateStudentRecord,
@@ -61,6 +63,25 @@ export async function updateClass(formData: FormData): Promise<ActionResult> {
     if (id) revalidatePath(`/classes/${id}`);
   }
   return result;
+}
+
+export async function setClassActive(formData: FormData): Promise<ActionResult> {
+  await guard();
+  const id = Number(formData.get("id"));
+  const result = await setClassActiveRecord({
+    id,
+    active: formData.get("active") === "1",
+  });
+  if (result.ok) {
+    revalidateAll();
+    if (id) revalidatePath(`/classes/${id}`);
+  }
+  return result;
+}
+
+export async function presentForDate(classId: number, attendedOn: string) {
+  await guard();
+  return presentForDateRecord(classId, attendedOn);
 }
 
 export async function deleteClass(formData: FormData): Promise<ActionResult> {
