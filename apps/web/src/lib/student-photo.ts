@@ -20,18 +20,22 @@ export function studentPhotoPublicUrl(path: string | null | undefined): string |
 }
 
 export async function loadStudentPhoto(studentCode: string): Promise<string | null> {
-  const service = createServiceClient();
-  if (!service) return null;
-  const profile = await service
-    .from("profiles")
-    .select("photo_path")
-    .eq("role", "student")
-    .eq("student_code", studentCode)
-    .maybeSingle();
-  if (profile.error || !profile.data) return null;
-  const path = profile.data.photo_path;
-  const url = typeof path === "string" ? studentPhotoPublicUrl(path) : null;
-  return url ? `${url}?v=${Date.now()}` : null;
+  try {
+    const service = createServiceClient();
+    if (!service) return null;
+    const profile = await service
+      .from("profiles")
+      .select("photo_path")
+      .eq("role", "student")
+      .eq("student_code", studentCode)
+      .maybeSingle();
+    if (profile.error || !profile.data) return null;
+    const path = profile.data.photo_path;
+    const url = typeof path === "string" ? studentPhotoPublicUrl(path) : null;
+    return url ? `${url}?v=${Date.now()}` : null;
+  } catch {
+    return null;
+  }
 }
 
 export function imageKind(bytes: Uint8Array): "jpeg" | "png" | "webp" | null {
