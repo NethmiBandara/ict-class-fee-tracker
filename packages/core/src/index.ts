@@ -42,12 +42,3 @@ export type ActionResult =
 export type CheckInResult =
   | { ok: true; displayName: string; photoUrl: string | null; note: string }
   | { ok: false; error: string };
-
-export {
-  dummyLegacyHash,
-  hashLegacyPassword,
-  matchesGoogleIdentity,
-  verifyLegacyPassword,
-  type GoogleIdentity,
-  type LegacyIdentity,
-} from "./legacy-password";

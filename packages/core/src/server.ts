@@ -1,6 +1,15 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { getSupabaseConfig } from "./env";
 
+export {
+  dummyLegacyHash,
+  hashLegacyPassword,
+  matchesGoogleIdentity,
+  verifyLegacyPassword,
+  type GoogleIdentity,
+  type LegacyIdentity,
+} from "./legacy-password";
+
 export type HealthReport = {
   ok: boolean;
   configured: boolean;

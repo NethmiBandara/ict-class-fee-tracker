@@ -1,10 +1,10 @@
-import { createServiceClient } from "@ict/core/server";
 import {
+  createServiceClient,
   dummyLegacyHash,
   matchesGoogleIdentity,
   verifyLegacyPassword,
   type GoogleIdentity,
-} from "@ict/core";
+} from "@ict/core/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 type LegacyRow = {
