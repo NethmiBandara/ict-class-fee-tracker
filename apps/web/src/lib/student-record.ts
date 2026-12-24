@@ -94,6 +94,13 @@ export function mergePresentDates(teacherDates: string[], checkInDates: string[]
   return [...new Set([...teacherDates, ...checkInDates].filter((date) => /^\d{4}-\d{2}-\d{2}$/.test(date)))];
 }
 
+export type StudentPaymentLine = {
+  id: number;
+  amountLkr: number;
+  status: "due" | "paid";
+  paidOn: string | null;
+};
+
 export type StudentPaymentCard = {
   id: number;
   slot: number;
@@ -104,6 +111,7 @@ export type StudentPaymentCard = {
   paidOn: string | null;
   dates: string[];
   billingPeriod: "monthly" | "weekly" | "daily";
+  payments: StudentPaymentLine[];
 };
 
 export type PaymentIdentity = {
@@ -144,29 +152,189 @@ export function paymentCardsFromSlots(
     amount: number | null;
   }>,
   billingPeriod: "monthly" | "weekly" | "daily",
+  monthlyFee = 0,
 ): StudentPaymentCard[] {
   const cards: StudentPaymentCard[] = [];
-  const seen = new Set<number>();
+  const seenPayments = new Set<number>();
+  const seenSlots = new Set<string>();
   for (const slot of slots) {
-    if (!slot.paid || slot.payment_id == null || seen.has(slot.payment_id)) continue;
-    seen.add(slot.payment_id);
+    const slotKey = `${slot.year}-${slot.month}-${slot.slot}-${slot.days.join(",")}`;
+    if (seenSlots.has(slotKey)) continue;
+    if (slot.paid && slot.payment_id != null) {
+      if (seenPayments.has(slot.payment_id)) continue;
+      seenPayments.add(slot.payment_id);
+    } else if (slot.days.length === 0) {
+      continue;
+    }
+    seenSlots.add(slotKey);
+    const paid = Boolean(slot.paid && slot.payment_id != null);
+    const amountLkr = paid ? Number(slot.amount) || monthlyFee : monthlyFee;
+    const status = paid ? "paid" : "due";
+    const paidOn = paid ? slot.paid_on : null;
+    const id = paid && slot.payment_id != null ? slot.payment_id : -(slot.slot || cards.length + 1);
     cards.push({
-      id: slot.payment_id,
+      id,
       slot: slot.slot,
       year: slot.year,
       month: slot.month,
-      amountLkr: Number(slot.amount) || 0,
-      status: "paid",
-      paidOn: slot.paid_on,
+      amountLkr,
+      status,
+      paidOn,
       dates: [...slot.days],
       billingPeriod,
+      payments: [{ id, amountLkr, status, paidOn }],
     });
   }
   return cards.sort((left, right) => {
-    const paid = (right.paidOn ?? "").localeCompare(left.paidOn ?? "");
-    if (paid) return paid;
+    if (right.year !== left.year) return right.year - left.year;
+    if (right.month !== left.month) return right.month - left.month;
+    if (right.slot !== left.slot) return right.slot - left.slot;
     return right.id - left.id;
   });
+}
+
+function monthKey(year: number, month: number): string {
+  return `${year}-${String(month).padStart(2, "0")}`;
+}
+
+function cardPayments(card: StudentPaymentCard): StudentPaymentLine[] {
+  if (card.payments?.length) return card.payments;
+  return [{ id: card.id, amountLkr: card.amountLkr, status: card.status, paidOn: card.paidOn }];
+}
+
+export function groupCardsByCalendarMonth(
+  cards: readonly StudentPaymentCard[],
+  monthlyFee = 0,
+): StudentPaymentCard[] {
+  const months = new Map<string, StudentPaymentCard>();
+  for (const card of cards) {
+    const key = monthKey(card.year, card.month);
+    const existing = months.get(key);
+    if (!existing) {
+      months.set(key, {
+        ...card,
+        dates: [...card.dates],
+        payments: cardPayments(card).filter((payment) => payment.id > 0 || payment.status === "paid"),
+        billingPeriod: "weekly",
+      });
+      continue;
+    }
+    for (const date of card.dates) {
+      if (!existing.dates.includes(date)) existing.dates.push(date);
+    }
+    for (const payment of cardPayments(card)) {
+      if (payment.id <= 0 && payment.status !== "paid") continue;
+      if (existing.payments.some((item) => item.id === payment.id)) continue;
+      existing.payments.push(payment);
+    }
+  }
+  for (const card of months.values()) {
+    card.dates.sort();
+    if (card.payments.length === 0) {
+      card.payments = [{ id: card.id, amountLkr: monthlyFee || card.amountLkr, status: "due", paidOn: null }];
+    }
+    const paid = card.payments.find((payment) => payment.status === "paid");
+    card.status = paid ? "paid" : "due";
+    card.paidOn = paid?.paidOn ?? null;
+    card.amountLkr = card.payments.reduce((sum, payment) => sum + payment.amountLkr, 0);
+    card.id = card.payments[0]?.id ?? card.id;
+  }
+  return [...months.values()].sort((left, right) => {
+    if (right.year !== left.year) return right.year - left.year;
+    if (right.month !== left.month) return right.month - left.month;
+    return right.id - left.id;
+  });
+}
+
+export function monthCardsFromCalendar(
+  presentDates: readonly string[],
+  payments: readonly StudentPaymentCard[],
+  monthlyFee = 0,
+): StudentPaymentCard[] {
+  const months = new Map<string, StudentPaymentCard>();
+  for (const payment of payments) {
+    const key = monthKey(payment.year, payment.month);
+    const existing = months.get(key);
+    if (!existing) {
+      months.set(key, {
+        ...payment,
+        dates: [...payment.dates],
+        payments: cardPayments(payment),
+      });
+      continue;
+    }
+    for (const date of payment.dates) {
+      if (!existing.dates.includes(date)) existing.dates.push(date);
+    }
+    for (const line of cardPayments(payment)) {
+      if (existing.payments.some((item) => item.id === line.id)) continue;
+      existing.payments.push(line);
+    }
+  }
+  for (const date of presentDates) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) continue;
+    const key = date.slice(0, 7);
+    const existing = months.get(key);
+    if (existing) {
+      if (!existing.dates.includes(date)) existing.dates.push(date);
+      continue;
+    }
+    const [year, month] = key.split("-").map(Number);
+    const id = -(year * 100 + month);
+    months.set(key, {
+      id,
+      slot: 0,
+      year,
+      month,
+      amountLkr: monthlyFee,
+      status: "due",
+      paidOn: null,
+      dates: [date],
+      billingPeriod: "weekly",
+      payments: [{ id, amountLkr: monthlyFee, status: "due", paidOn: null }],
+    });
+  }
+  for (const card of months.values()) {
+    card.dates.sort();
+    const paid = card.payments.find((payment) => payment.status === "paid");
+    card.status = paid ? "paid" : "due";
+    card.paidOn = paid?.paidOn ?? null;
+    card.amountLkr = card.payments.reduce((sum, payment) => sum + payment.amountLkr, 0);
+  }
+  return [...months.values()].sort((left, right) => {
+    if (right.year !== left.year) return right.year - left.year;
+    if (right.month !== left.month) return right.month - left.month;
+    return right.id - left.id;
+  });
+}
+
+export function attachMissingPresentDates(
+  cards: readonly StudentPaymentCard[],
+  presentDates: readonly string[],
+  billingPeriod: "monthly" | "weekly" | "daily",
+  monthlyFee = 0,
+): StudentPaymentCard[] {
+  const shown = new Set(cards.flatMap((card) => card.dates));
+  const missing = presentDates.filter((date) => /^\d{4}-\d{2}-\d{2}$/.test(date) && !shown.has(date)).sort();
+  if (missing.length === 0) return [...cards];
+  const last = missing[missing.length - 1] ?? "";
+  const year = Number(last.slice(0, 4));
+  const month = Number(last.slice(5, 7));
+  return [
+    {
+      id: -999,
+      slot: 0,
+      year,
+      month,
+      amountLkr: monthlyFee,
+      status: "due",
+      paidOn: null,
+      dates: missing,
+      billingPeriod,
+      payments: [{ id: -999, amountLkr: monthlyFee, status: "due", paidOn: null }],
+    },
+    ...cards,
+  ];
 }
 
 export function parsePhoneNumbers(value: string): string[] {

@@ -1,17 +1,18 @@
 import { formatClassDate, formatLKR, formatPeriod } from "@ict/core";
 import type { StudentPaymentCard } from "@/lib/student-record";
 
-function paymentTitle(payment: StudentPaymentCard): string {
+function monthTitle(payment: StudentPaymentCard): string {
   if (payment.billingPeriod === "daily" && payment.dates[0]) {
     return formatClassDate(payment.dates[0]);
   }
+  const month = formatPeriod(`${payment.year}-${String(payment.month).padStart(2, "0")}`);
   if (payment.billingPeriod === "monthly" && payment.slot > 0) {
-    return `Fee month ${payment.slot}`;
+    return `${month} · Fee month ${payment.slot}`;
   }
-  return formatPeriod(`${payment.year}-${String(payment.month).padStart(2, "0")}`);
+  return month;
 }
 
-function paymentDetail(payment: StudentPaymentCard): string | null {
+function monthDetail(payment: StudentPaymentCard): string | null {
   if (payment.dates.length === 0) return null;
   if (payment.dates.length === 1) return formatClassDate(payment.dates[0] ?? "");
   return `${formatClassDate(payment.dates[0] ?? "")} – ${formatClassDate(payment.dates[payment.dates.length - 1] ?? "")}`;
@@ -21,33 +22,38 @@ export function StudentPayments({ payments }: { payments: StudentPaymentCard[] }
   return (
     <section className="student-panel student-panel-gold p-4">
       <h2 className="text-lg font-semibold" style={{ fontFamily: "var(--font-display), serif" }}>
-        Payments
+        Months
       </h2>
       {payments.length === 0 ? (
-        <p className="mt-2 text-sm text-[var(--muted)]">No payments yet.</p>
+        <p className="mt-2 text-sm text-[var(--muted)]">No class months yet.</p>
       ) : (
         <ul className="mt-3 space-y-3">
           {payments.map((payment) => {
-            const detail = paymentDetail(payment);
+            const detail = monthDetail(payment);
+            const lines = payment.payments.length > 0
+              ? payment.payments
+              : [{ id: payment.id, amountLkr: payment.amountLkr, status: payment.status, paidOn: payment.paidOn }];
             return (
-              <li key={payment.id} className="student-pay-card">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="font-semibold">{paymentTitle(payment)}</p>
-                    {detail ? <p className="text-sm text-[var(--muted)]">{detail}</p> : null}
-                    <p className="text-sm text-[var(--muted)]">
-                      {payment.status === "paid" && payment.paidOn
-                        ? `Paid ${formatClassDate(payment.paidOn)}`
-                        : "Still due"}
-                    </p>
-                  </div>
-                  <p className="shrink-0 font-semibold text-[var(--accent-strong)]">{formatLKR(payment.amountLkr)}</p>
-                </div>
+              <li key={`${payment.year}-${payment.month}-${payment.slot}-${payment.id}`} className="student-pay-card">
+                <p className="font-semibold">{monthTitle(payment)}</p>
+                {detail ? <p className="text-sm text-[var(--muted)]">{detail}</p> : null}
+                <ul className="mt-2 space-y-1">
+                  {lines.map((line) => (
+                    <li key={line.id} className="flex items-start justify-between gap-3">
+                      <p className="text-sm text-[var(--muted)]">
+                        {line.status === "paid" && line.paidOn
+                          ? `Paid ${formatClassDate(line.paidOn)}`
+                          : "Still due"}
+                      </p>
+                      <p className="shrink-0 font-semibold text-[var(--accent-strong)]">{formatLKR(line.amountLkr)}</p>
+                    </li>
+                  ))}
+                </ul>
                 <p className="mt-3 text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">
-                  Attendance dates
+                  Attendance
                 </p>
                 {payment.dates.length === 0 ? (
-                  <p className="mt-1 text-sm text-[var(--muted)]">No attendance dates on this payment.</p>
+                  <p className="mt-1 text-sm text-[var(--muted)]">No attendance dates this month.</p>
                 ) : (
                   <ul className="mt-1 flex flex-wrap gap-1.5">
                     {payment.dates.map((date) => (

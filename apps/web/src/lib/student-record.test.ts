@@ -4,6 +4,9 @@ import {
   holidayClassDays,
   mapLegacyPayment,
   mergePresentDates,
+  attachMissingPresentDates,
+  groupCardsByCalendarMonth,
+  monthCardsFromCalendar,
   parsePhoneNumbers,
   paymentCardsFromSlots,
   paymentPeriod,
@@ -89,6 +92,113 @@ test("a repeated payment row is shown once", () => {
   ]);
   assert.deepEqual(
     rows.map((row) => row.id),
+    [49, 50],
+  );
+});
+
+test("an unpaid fee month still keeps its attendance dates", () => {
+  const cards = paymentCardsFromSlots(
+    [
+      {
+        slot: 3,
+        year: 2026,
+        month: 12,
+        days: ["2026-12-11", "2026-12-18"],
+        paid: false,
+        payment_id: null,
+        paid_on: null,
+        amount: null,
+      },
+    ],
+    "monthly",
+    1500,
+  );
+  assert.equal(cards.length, 1);
+  assert.equal(cards[0]?.status, "due");
+  assert.equal(cards[0]?.amountLkr, 1500);
+  assert.deepEqual(cards[0]?.dates, ["2026-12-11", "2026-12-18"]);
+});
+
+test("calendar months keep attendance with that month payment", () => {
+  const cards = monthCardsFromCalendar(
+    ["2026-12-04", "2026-12-11"],
+    [
+      {
+        id: 9,
+        slot: 1,
+        year: 2026,
+        month: 12,
+        amountLkr: 1500,
+        status: "paid",
+        paidOn: "2026-12-11",
+        dates: ["2026-12-04"],
+        billingPeriod: "weekly",
+        payments: [{ id: 9, amountLkr: 1500, status: "paid", paidOn: "2026-12-11" }],
+      },
+    ],
+  );
+  assert.equal(cards.length, 1);
+  assert.equal(cards[0]?.paidOn, "2026-12-11");
+  assert.deepEqual(cards[0]?.dates, ["2026-12-04", "2026-12-11"]);
+});
+
+test("present dates missing from a payment still stay on the student page", () => {
+  const cards = attachMissingPresentDates(
+    [
+      {
+        id: 49,
+        slot: 2,
+        year: 2026,
+        month: 12,
+        amountLkr: 1500,
+        status: "paid",
+        paidOn: "2026-12-11",
+        dates: ["2026-10-30"],
+        billingPeriod: "monthly",
+        payments: [{ id: 49, amountLkr: 1500, status: "paid", paidOn: "2026-12-11" }],
+      },
+    ],
+    ["2026-10-30", "2026-12-18"],
+    "monthly",
+    1500,
+  );
+  assert.equal(cards.some((card) => card.dates.includes("2026-12-18")), true);
+});
+
+test("two payments in the same calendar month stay with that month attendance", () => {
+  const cards = groupCardsByCalendarMonth(
+    [
+      {
+        id: 50,
+        slot: 3,
+        year: 2026,
+        month: 12,
+        amountLkr: 1500,
+        status: "paid",
+        paidOn: "2026-12-11",
+        dates: [],
+        billingPeriod: "weekly",
+        payments: [{ id: 50, amountLkr: 1500, status: "paid", paidOn: "2026-12-11" }],
+      },
+      {
+        id: 49,
+        slot: 2,
+        year: 2026,
+        month: 12,
+        amountLkr: 1500,
+        status: "paid",
+        paidOn: "2026-12-11",
+        dates: ["2026-12-04", "2026-12-11", "2026-12-18"],
+        billingPeriod: "weekly",
+        payments: [{ id: 49, amountLkr: 1500, status: "paid", paidOn: "2026-12-11" }],
+      },
+    ],
+    1500,
+  );
+  assert.equal(cards.length, 1);
+  assert.deepEqual(cards[0]?.dates, ["2026-12-04", "2026-12-11", "2026-12-18"]);
+  assert.deepEqual(
+    cards[0]?.payments.map((payment) => payment.id).sort((left, right) => left - right),
     [49, 50],
   );
 });
