@@ -51,6 +51,7 @@ const UUID_RE =
 function refreshClass() {
   revalidatePath("/teacher");
   revalidatePath("/student");
+  revalidatePath("/student/details");
   revalidatePath("/classroom");
 }
 

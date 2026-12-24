@@ -27,8 +27,14 @@ function teacherNext(value: string): string | null {
 export function safeNext(value: string, role: Viewer["role"]): string {
   if (value === "/classroom") return "/classroom";
   if (role === "teacher") return teacherNext(value) ?? "/dashboard";
-  if (role === "student" && (value === "/student" || value.startsWith("/student?"))) {
-    return "/student";
+  if (
+    role === "student" &&
+    (value === "/student" ||
+      value.startsWith("/student?") ||
+      value === "/student/details" ||
+      value.startsWith("/student/details?"))
+  ) {
+    return value.startsWith("/student/details") ? "/student/details" : "/student";
   }
   return "/student";
 }
