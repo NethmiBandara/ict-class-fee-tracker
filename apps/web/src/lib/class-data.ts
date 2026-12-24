@@ -13,6 +13,9 @@ import {
   holidayClassDays,
   mergePresentDates,
   parsePhoneNumbers,
+  attachMissingPresentDates,
+  groupCardsByCalendarMonth,
+  monthCardsFromCalendar,
   paymentCardsFromSlots,
   uniquePaymentRows,
   type LegacyHolidayRow,
@@ -294,7 +297,7 @@ async function loadCurrentStudentRecord(
       .select("year, week, holiday_on, note")
       .eq("class_id", student.data.class_id),
     getStudentBilling(studentId),
-    service.from("classes").select("billing_period").eq("id", student.data.class_id).maybeSingle(),
+    service.from("classes").select("billing_period, monthly_fee").eq("id", student.data.class_id).maybeSingle(),
   ]);
   const error = attendanceRes.error || holidaysRes.error || classRes.error;
   if (error) {
@@ -309,6 +312,8 @@ async function loadCurrentStudentRecord(
     classRes.data?.billing_period === "weekly" || classRes.data?.billing_period === "daily"
       ? classRes.data.billing_period
       : "monthly";
+  const monthlyFee = Number(classRes.data?.monthly_fee) || 0;
+  const presentDates = mergePresentDates(teacherDates, checkInDates);
 
   return {
     ok: true,
@@ -326,8 +331,16 @@ async function loadCurrentStudentRecord(
         }),
       ),
     ),
-    presentDates: mergePresentDates(teacherDates, checkInDates),
-    payments: paymentCardsFromSlots(billing.slots, billingPeriod),
+    presentDates,
+    payments: (() => {
+      const cards = attachMissingPresentDates(
+        paymentCardsFromSlots(billing.slots, billingPeriod, monthlyFee),
+        presentDates,
+        billingPeriod,
+        monthlyFee,
+      );
+      return billingPeriod === "weekly" ? groupCardsByCalendarMonth(cards, monthlyFee) : cards;
+    })(),
   };
 }
 
@@ -396,34 +409,44 @@ async function loadTuitionFallback(
   if (error) return { ok: false, error: friendlyDbError(error.message, "Attendance could not be loaded.") };
 
   const presentDates = mergePresentDates(readPresentDates(attendanceRes.data), checkInDates);
-  const payments = uniquePaymentRows(
-    readStudentPayments(paymentsRes.data).flatMap((payment) => {
-      const [year, month] = payment.period.split("-").map(Number);
-      if (!year || !month) return [];
-      return [
-        {
-          id: payment.id,
-          year,
-          month,
-          week: 0,
-          slot: payment.id,
-          amount: payment.amountLkr,
-          paid_on: payment.paidOn,
-          status: payment.status,
-        },
-      ];
-    }),
-  ).map((payment) => ({
-    id: payment.id,
-    slot: payment.slot,
-    year: payment.year,
-    month: payment.month,
-    amountLkr: payment.amount,
-    status: payment.status,
-    paidOn: payment.paid_on,
-    dates: presentDates.filter((date) => date.startsWith(`${payment.year}-${String(payment.month).padStart(2, "0")}-`)),
-    billingPeriod: "weekly" as const,
-  }));
+  const payments = monthCardsFromCalendar(
+    presentDates,
+    uniquePaymentRows(
+      readStudentPayments(paymentsRes.data).flatMap((payment) => {
+        const [year, month] = payment.period.split("-").map(Number);
+        if (!year || !month) return [];
+        return [
+          {
+            id: payment.id,
+            year,
+            month,
+            week: 0,
+            slot: payment.id,
+            amount: payment.amountLkr,
+            paid_on: payment.paidOn,
+            status: payment.status,
+          },
+        ];
+      }),
+    ).map((payment) => ({
+      id: payment.id,
+      slot: payment.slot,
+      year: payment.year,
+      month: payment.month,
+      amountLkr: payment.amount,
+      status: payment.status,
+      paidOn: payment.paid_on,
+      dates: presentDates.filter((date) => date.startsWith(`${payment.year}-${String(payment.month).padStart(2, "0")}-`)),
+      billingPeriod: "weekly" as const,
+      payments: [{
+        id: payment.id,
+        amountLkr: payment.amount,
+        status: payment.status,
+        paidOn: payment.paid_on,
+      }],
+    })),
+    0,
+  );
 
   return {
     ok: true,

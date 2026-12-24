@@ -25,40 +25,23 @@ export default async function StudentPage() {
         <StatCard label="Present" value={String(tally.presentDates.length)} tone="good" />
         <StatCard label="Holidays" value={String(tally.holidayDates.length)} tone="accent" />
       </section>
-      <DateList title="Present" dates={tally.presentDates} empty="No present marks yet." tone="teal" />
       <StudentPayments payments={loaded.payments} />
-      <DateList title="Holidays" dates={tally.holidayDates} empty="No holidays yet." tone="coral" />
+      <section className="student-panel student-panel-coral p-4">
+        <h2 className="text-lg font-semibold" style={{ fontFamily: "var(--font-display), serif" }}>
+          Holidays
+        </h2>
+        {tally.holidayDates.length === 0 ? (
+          <p className="mt-2 text-sm text-[var(--muted)]">No holidays yet.</p>
+        ) : (
+          <ul className="mt-2 flex flex-wrap gap-1.5">
+            {tally.holidayDates.map((date) => (
+              <li key={date} className="student-date-chip">
+                {formatClassDate(date)}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
     </div>
-  );
-}
-
-function DateList({
-  title,
-  dates,
-  empty,
-  tone,
-}: {
-  title: string;
-  dates: string[];
-  empty: string;
-  tone: "teal" | "coral";
-}) {
-  return (
-    <section className={`student-panel ${tone === "teal" ? "student-panel-teal" : "student-panel-coral"} p-4`}>
-      <h2 className="text-lg font-semibold" style={{ fontFamily: "var(--font-display), serif" }}>
-        {title}
-      </h2>
-      {dates.length === 0 ? (
-        <p className="mt-2 text-sm text-[var(--muted)]">{empty}</p>
-      ) : (
-        <ul className="mt-2 flex flex-wrap gap-1.5">
-          {dates.map((date) => (
-            <li key={date} className="student-date-chip">
-              {formatClassDate(date)}
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
   );
 }
