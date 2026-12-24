@@ -15,6 +15,7 @@ import {
   matchStoredStudentNumber,
   nextStudentNumber,
   normalizeDisplayName,
+  rosterStudentId,
   normalizeEmail,
   normalizeNote,
   normalizeStudentNumber,
@@ -37,6 +38,12 @@ import {
 } from "@/lib/student-session";
 import { createSupabaseServerClient } from "@/lib/supabase";
 import { checkInNote, imageKind, loadStudentPhoto } from "@/lib/student-photo";
+import {
+  formatPhoneNumbers,
+  isPhoneNumber,
+  isSchoolName,
+  parsePhoneNumbers,
+} from "@/lib/student-record";
 
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -362,6 +369,92 @@ export async function uploadStudentPhoto(formData: FormData): Promise<ActionResu
   }
   refreshClass();
   return { ok: true, message: "Photo saved." };
+}
+
+async function currentStudentCode(): Promise<string | null> {
+  const viewer = await getViewer();
+  if (viewer?.role === "teacher") return null;
+  if (viewer?.role === "student" && viewer.studentCode) return viewer.studentCode;
+  return readStudentSession();
+}
+
+export async function updateOwnStudentDetails(
+  _prev: ActionResult | null,
+  formData: FormData,
+): Promise<ActionResult> {
+  const code = await currentStudentCode();
+  if (!code) return { ok: false, error: "Sign in with your student number first." };
+
+  const name = normalizeDisplayName(String(formData.get("name") ?? ""));
+  const school = String(formData.get("school") ?? "").trim().replace(/\s+/g, " ");
+  const phones = parsePhoneNumbers(String(formData.get("phones") ?? ""));
+  if (!isDisplayName(name)) return { ok: false, error: "Name must be 2–80 characters." };
+  if (!isSchoolName(school)) return { ok: false, error: "School must be 2–80 characters." };
+  if (phones.some((phone) => !isPhoneNumber(phone))) {
+    return { ok: false, error: "Each phone number must have 7–15 digits." };
+  }
+  if (phones.length > 4) return { ok: false, error: "Save up to 4 phone numbers." };
+
+  const service = createServiceClient();
+  if (!service) return { ok: false, error: "Supabase is not connected yet." };
+
+  const [profiles, students] = await Promise.all([
+    service.from("profiles").select("id, student_code").eq("role", "student"),
+    service.from("students").select("id"),
+  ]);
+  if (profiles.error || students.error) {
+    return {
+      ok: false,
+      error: friendlyDbError(profiles.error?.message || students.error?.message || "", "Your details could not be saved."),
+    };
+  }
+  const stored = matchStoredStudentNumber(
+    code,
+    (profiles.data ?? []).map((row) => String(row.student_code ?? "")),
+  );
+  const profile = (profiles.data ?? []).find((row) => row.student_code === stored);
+  if (!profile) return { ok: false, error: "That student number is not in this class." };
+
+  const studentId = rosterStudentId(
+    String(profile.student_code ?? ""),
+    (students.data ?? []).flatMap((row) => {
+      const id = Number(row.id);
+      return Number.isInteger(id) && id > 0 ? [id] : [];
+    }),
+    (profiles.data ?? []).map((row) => String(row.student_code ?? "")),
+  );
+  if (!studentId) return { ok: false, error: "Your class record could not be found." };
+
+  const phone = phones.length > 0 ? formatPhoneNumbers(phones) : null;
+  const changes: { name: string; phone: string | null; school?: string | null } = { name, phone };
+  if (school || formData.has("school")) changes.school = school || null;
+
+  const saved = await service.from("students").update(changes).eq("id", studentId);
+  if (saved.error) {
+    const missingSchool = /school|schema cache|column/i.test(saved.error.message);
+    if (missingSchool && school) {
+      return {
+        ok: false,
+        error: "School cannot be saved yet. Run the student profile migration in Supabase, then try again.",
+      };
+    }
+    if (missingSchool) {
+      const retry = await service.from("students").update({ name, phone }).eq("id", studentId);
+      if (retry.error) {
+        return { ok: false, error: friendlyDbError(retry.error.message, "Your details could not be saved.") };
+      }
+    } else {
+      return { ok: false, error: friendlyDbError(saved.error.message, "Your details could not be saved.") };
+    }
+  }
+
+  const named = await service.from("profiles").update({ display_name: name }).eq("id", profile.id);
+  if (named.error) {
+    return { ok: false, error: friendlyDbError(named.error.message, "Your name could not be saved.") };
+  }
+
+  refreshClass();
+  return { ok: true, message: "Your details were saved." };
 }
 
 async function classDateFrom(formData: FormData): Promise<string | null> {

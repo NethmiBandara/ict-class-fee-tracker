@@ -8,12 +8,15 @@ import {
 } from "@ict/core";
 import { createServiceClient } from "@ict/core/server";
 import { friendlyDbError } from "@/lib/errors";
+import { getStudentBilling } from "@/lib/class-billing";
 import {
   holidayClassDays,
-  mapLegacyPayment,
   mergePresentDates,
+  parsePhoneNumbers,
+  paymentCardsFromSlots,
+  uniquePaymentRows,
   type LegacyHolidayRow,
-  type LegacyPaymentRow,
+  type StudentPaymentCard,
 } from "@/lib/student-record";
 import { createSupabaseServerClient } from "@/lib/supabase";
 
@@ -187,9 +190,11 @@ export async function loadAttendanceByNumber(studentCode: string): Promise<
       ok: true;
       displayName: string;
       studentCode: string;
+      phones: string[];
+      school: string | null;
       classDays: ClassDayRow[];
       presentDates: string[];
-      payments: StudentPayment[];
+      payments: StudentPaymentCard[];
     }
   | { ok: false; error: string }
 > {
@@ -227,9 +232,11 @@ async function loadCurrentStudentRecord(
       ok: true;
       displayName: string;
       studentCode: string;
+      phones: string[];
+      school: string | null;
       classDays: ClassDayRow[];
       presentDates: string[];
-      payments: StudentPayment[];
+      payments: StudentPaymentCard[];
     }
   | { ok: false; error: string }
 > {
@@ -268,35 +275,28 @@ async function loadCurrentStudentRecord(
     return loadTuitionFallback(service, profile, checkInDates);
   }
 
-  const student = await service
-    .from("students")
-    .select("id, name, class_id")
-    .eq("id", studentId)
-    .maybeSingle();
+  const student = await loadStudentProfile(service, studentId);
   if (student.error) {
-    return { ok: false, error: friendlyDbError(student.error.message, "Attendance could not be loaded.") };
+    return { ok: false, error: friendlyDbError(student.error, "Attendance could not be loaded.") };
   }
   if (!student.data) {
     return loadTuitionFallback(service, profile, checkInDates);
   }
 
-  const [attendanceRes, paymentsRes, holidaysRes] = await Promise.all([
+  const [attendanceRes, holidaysRes, billing, classRes] = await Promise.all([
     service
       .from("attendance")
       .select("attended_on, attended")
       .eq("student_id", studentId)
       .eq("attended", 1),
     service
-      .from("payments")
-      .select("id, year, month, amount, paid_on, note")
-      .eq("student_id", studentId)
-      .order("paid_on", { ascending: false }),
-    service
       .from("class_holidays")
       .select("year, week, holiday_on, note")
       .eq("class_id", student.data.class_id),
+    getStudentBilling(studentId),
+    service.from("classes").select("billing_period").eq("id", student.data.class_id).maybeSingle(),
   ]);
-  const error = attendanceRes.error || paymentsRes.error || holidaysRes.error;
+  const error = attendanceRes.error || holidaysRes.error || classRes.error;
   if (error) {
     return { ok: false, error: friendlyDbError(error.message, "Attendance could not be loaded.") };
   }
@@ -305,22 +305,17 @@ async function loadCurrentStudentRecord(
     const attendedOn = text(row.attended_on);
     return attendedOn ? [attendedOn] : [];
   });
-  const payments = rows(paymentsRes.data).flatMap((row) => {
-    const mapped = mapLegacyPayment({
-      id: Number(row.id),
-      year: Number(row.year),
-      month: Number(row.month),
-      amount: Number(row.amount),
-      paid_on: text(row.paid_on),
-      note: text(row.note),
-    } satisfies LegacyPaymentRow);
-    return mapped ? [mapped] : [];
-  });
+  const billingPeriod =
+    classRes.data?.billing_period === "weekly" || classRes.data?.billing_period === "daily"
+      ? classRes.data.billing_period
+      : "monthly";
 
   return {
     ok: true,
-    displayName: text(student.data.name) || profile.displayName,
+    displayName: student.data.name || profile.displayName,
     studentCode: canonicalStudentNumber(profile.studentCode) || profile.studentCode,
+    phones: student.data.phones,
+    school: student.data.school,
     classDays: holidayClassDays(
       rows(holidaysRes.data).map(
         (row): LegacyHolidayRow => ({
@@ -332,7 +327,42 @@ async function loadCurrentStudentRecord(
       ),
     ),
     presentDates: mergePresentDates(teacherDates, checkInDates),
-    payments,
+    payments: paymentCardsFromSlots(billing.slots, billingPeriod),
+  };
+}
+
+async function loadStudentProfile(
+  service: NonNullable<ReturnType<typeof createServiceClient>>,
+  studentId: number,
+): Promise<{
+  data: { name: string; class_id: number; phones: string[]; school: string | null } | null;
+  error: string | null;
+}> {
+  const withSchool = await service
+    .from("students")
+    .select("id, name, class_id, phone, school")
+    .eq("id", studentId)
+    .maybeSingle();
+  const missingSchool = Boolean(withSchool.error && /school|schema cache|column/i.test(withSchool.error.message));
+  const student = missingSchool
+    ? await service.from("students").select("id, name, class_id, phone").eq("id", studentId).maybeSingle()
+    : withSchool;
+  if (student.error) return { data: null, error: student.error.message };
+  if (!student.data) return { data: null, error: null };
+  const row = student.data as {
+    name?: unknown;
+    class_id?: unknown;
+    phone?: unknown;
+    school?: unknown;
+  };
+  return {
+    data: {
+      name: text(row.name) || "",
+      class_id: Number(row.class_id),
+      phones: parsePhoneNumbers(text(row.phone) || ""),
+      school: text(row.school),
+    },
+    error: null,
   };
 }
 
@@ -345,9 +375,11 @@ async function loadTuitionFallback(
       ok: true;
       displayName: string;
       studentCode: string;
+      phones: string[];
+      school: string | null;
       classDays: ClassDayRow[];
       presentDates: string[];
-      payments: StudentPayment[];
+      payments: StudentPaymentCard[];
     }
   | { ok: false; error: string }
 > {
@@ -363,13 +395,45 @@ async function loadTuitionFallback(
   const error = daysRes.error || attendanceRes.error || paymentsRes.error;
   if (error) return { ok: false, error: friendlyDbError(error.message, "Attendance could not be loaded.") };
 
+  const presentDates = mergePresentDates(readPresentDates(attendanceRes.data), checkInDates);
+  const payments = uniquePaymentRows(
+    readStudentPayments(paymentsRes.data).flatMap((payment) => {
+      const [year, month] = payment.period.split("-").map(Number);
+      if (!year || !month) return [];
+      return [
+        {
+          id: payment.id,
+          year,
+          month,
+          week: 0,
+          slot: payment.id,
+          amount: payment.amountLkr,
+          paid_on: payment.paidOn,
+          status: payment.status,
+        },
+      ];
+    }),
+  ).map((payment) => ({
+    id: payment.id,
+    slot: payment.slot,
+    year: payment.year,
+    month: payment.month,
+    amountLkr: payment.amount,
+    status: payment.status,
+    paidOn: payment.paid_on,
+    dates: presentDates.filter((date) => date.startsWith(`${payment.year}-${String(payment.month).padStart(2, "0")}-`)),
+    billingPeriod: "weekly" as const,
+  }));
+
   return {
     ok: true,
     displayName: profile.displayName,
     studentCode: canonicalStudentNumber(profile.studentCode) || profile.studentCode,
+    phones: [],
+    school: null,
     classDays: readDays(daysRes.data),
-    presentDates: mergePresentDates(readPresentDates(attendanceRes.data), checkInDates),
-    payments: readStudentPayments(paymentsRes.data),
+    presentDates,
+    payments,
   };
 }
 
@@ -378,9 +442,11 @@ export async function loadOwnRecord(studentId: string): Promise<
       ok: true;
       displayName: string;
       studentCode: string;
+      phones: string[];
+      school: string | null;
       classDays: ClassDayRow[];
       presentDates: string[];
-      payments: StudentPayment[];
+      payments: StudentPaymentCard[];
     }
   | { ok: false; error: string }
 > {
