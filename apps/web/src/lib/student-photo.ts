@@ -1,3 +1,4 @@
+import { matchStoredStudentNumber } from "@ict/core";
 import { createServiceClient } from "@ict/core/server";
 import { readSupabaseConfig } from "@ict/core/config";
 
@@ -23,13 +24,14 @@ export async function loadStudentPhoto(studentCode: string): Promise<string | nu
   try {
     const service = createServiceClient();
     if (!service) return null;
-    const profile = await service
-      .from("profiles")
-      .select("photo_path")
-      .eq("role", "student")
-      .eq("student_code", studentCode)
-      .maybeSingle();
-    if (profile.error || !profile.data) return null;
+    const profiles = await service.from("profiles").select("student_code, photo_path").eq("role", "student");
+    if (profiles.error) return null;
+    const stored = matchStoredStudentNumber(
+      studentCode,
+      (profiles.data ?? []).map((row) => String(row.student_code ?? "")),
+    );
+    const profile = { data: (profiles.data ?? []).find((row) => row.student_code === stored) ?? null };
+    if (!profile.data) return null;
     const path = profile.data.photo_path;
     const url = typeof path === "string" ? studentPhotoPublicUrl(path) : null;
     return url ? `${url}?v=${Date.now()}` : null;

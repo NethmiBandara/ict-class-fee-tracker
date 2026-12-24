@@ -125,7 +125,7 @@ async function assignedStudentNumber(
 ): Promise<{ ok: true; code: string } | { ok: false; error: string }> {
   const code = normalizeStudentNumber(typed);
   if (!isStudentNumber(code)) {
-    return { ok: false, error: "Enter your student number, like IT23 or ICT001." };
+    return { ok: false, error: "Enter your student number, like ICT23 or ICT001." };
   }
   const service = createServiceClient();
   if (!service) return { ok: false, error: "Supabase is not connected yet." };
@@ -190,7 +190,7 @@ export async function signUp(
   if (!wantsTeacher || teacherTaken) {
     return {
       ok: false,
-      error: "Students do not create a password. Sign in with the student number from the teacher, like IT001 or ICT001.",
+      error: "Students do not create a password. Sign in with the student number from the teacher, like ICT001. An old IT number still works.",
     };
   }
 
@@ -316,12 +316,15 @@ export async function uploadStudentPhoto(formData: FormData): Promise<ActionResu
   const service = createServiceClient();
   if (!service) return { ok: false, error: "Supabase is not connected yet." };
 
-  const profile = await service
-    .from("profiles")
-    .select("id, photo_path")
-    .eq("role", "student")
-    .eq("student_code", code)
-    .maybeSingle();
+  const profiles = await service.from("profiles").select("id, student_code, photo_path").eq("role", "student");
+  const stored = matchStoredStudentNumber(
+    code,
+    (profiles.data ?? []).map((row) => String(row.student_code ?? "")),
+  );
+  const profile = {
+    error: profiles.error,
+    data: (profiles.data ?? []).find((row) => row.student_code === stored) ?? null,
+  };
   if (profile.error) {
     const missing = /photo_path|schema cache|column/i.test(profile.error.message);
     return {

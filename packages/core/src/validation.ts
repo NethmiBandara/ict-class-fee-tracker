@@ -2,7 +2,6 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const CODE_RE = /^[A-Z0-9][A-Z0-9-]{1,31}$/;
 const STUDENT_NUMBER_RE = /^(ICT|IT)(\d{1,4})$/;
 const NEW_STUDENT_NUMBER_RE = /^ICT(\d{1,4})$/;
-const LEGACY_IT_COUNT = 35;
 const DATE_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
 const PERIOD_RE = /^(\d{4})-(0[1-9]|1[0-2])$/;
 
@@ -31,6 +30,10 @@ export function normalizeStudentNumber(value: string): string {
   return value.toUpperCase().replace(/[^A-Z0-9]/g, "");
 }
 
+function paddedStudentNumber(value: number): string {
+  return `ICT${String(value).padStart(3, "0")}`;
+}
+
 export function isStudentCode(value: string): boolean {
   return CODE_RE.test(value);
 }
@@ -40,7 +43,7 @@ export type ParsedStudentNumber = {
   value: number;
 };
 
-/** Existing class numbers look like IT023. New ones look like ICT001. IT23 is the same student as IT023. */
+/** IT023 and ICT023 are the same student. IT23 is the same number as IT023. */
 export function parseStudentNumber(value: string): ParsedStudentNumber | null {
   const match = STUDENT_NUMBER_RE.exec(normalizeStudentNumber(value));
   if (!match) return null;
@@ -56,10 +59,10 @@ export function isStudentNumber(value: string): boolean {
 export function sameStudentNumber(left: string, right: string): boolean {
   const a = parseStudentNumber(left);
   const b = parseStudentNumber(right);
-  return a !== null && b !== null && a.prefix === b.prefix && a.value === b.value;
+  return a !== null && b !== null && a.value === b.value;
 }
 
-/** The assigned code a typed number refers to. An exact code wins. Otherwise the one stored code with the same prefix and value. */
+/** The assigned code a typed number refers to. An exact code wins. Otherwise the one stored code with the same number. */
 export function matchStoredStudentNumber(typed: string, stored: readonly string[]): string | null {
   if (!parseStudentNumber(typed)) return null;
   const normalized = normalizeStudentNumber(typed);
@@ -69,36 +72,66 @@ export function matchStoredStudentNumber(typed: string, stored: readonly string[
   return matches.length === 1 ? matches[0] : null;
 }
 
-/** Teacher lists show the assigned prefix. A stored IT or ICT code stays as it was assigned. */
+/** Every student ID uses the ICT prefix. An old IT number keeps the same digits. */
 export function displayStudentNumber(value: number | string): string {
   const raw = String(value).trim();
   const parsed = parseStudentNumber(raw);
-  if (parsed) {
-    const normalized = normalizeStudentNumber(raw);
-    return `${parsed.prefix}${normalized.slice(parsed.prefix.length)}`;
-  }
+  if (parsed) return paddedStudentNumber(parsed.value);
   if (/^\d{1,4}$/.test(raw)) {
     const parsedNumber = Number(raw);
-    if (parsedNumber >= 1) {
-      const prefix = parsedNumber <= LEGACY_IT_COUNT ? "IT" : "ICT";
-      return `${prefix}${String(parsedNumber).padStart(3, "0")}`;
-    }
+    if (parsedNumber >= 1) return paddedStudentNumber(parsedNumber);
   }
   return raw;
+}
+
+export function canonicalStudentNumber(value: string): string | null {
+  const parsed = parseStudentNumber(value);
+  return parsed ? paddedStudentNumber(parsed.value) : null;
+}
+
+/** Pair class students, in id order, with login numbers, in number order. */
+export function rosterLoginCodes(studentIds: readonly number[], storedCodes: readonly string[]): Map<number, string> {
+  const ids = [...studentIds].filter((id) => Number.isInteger(id) && id > 0).sort((a, b) => a - b);
+  const codes = storedCodes
+    .map((code) => parseStudentNumber(code))
+    .filter((parsed): parsed is ParsedStudentNumber => parsed !== null)
+    .sort((a, b) => a.value - b.value);
+  const map = new Map<number, string>();
+  let nextValue = 0;
+  for (let index = 0; index < ids.length; index += 1) {
+    const assigned = codes[index];
+    const value = assigned ? assigned.value : nextValue + 1;
+    nextValue = Math.max(nextValue, value);
+    map.set(ids[index], paddedStudentNumber(value));
+  }
+  return map;
+}
+
+export function rosterStudentId(
+  studentCode: string,
+  studentIds: readonly number[],
+  storedCodes: readonly string[],
+): number | null {
+  const wanted = canonicalStudentNumber(studentCode);
+  if (!wanted) return null;
+  for (const [id, code] of rosterLoginCodes(studentIds, storedCodes)) {
+    if (code === wanted) return id;
+  }
+  return null;
 }
 
 export function nextStudentNumber(existing: string[]): string {
   let max = 0;
   for (const code of existing) {
-    const match = NEW_STUDENT_NUMBER_RE.exec(normalizeStudentNumber(code));
-    if (!match) continue;
-    max = Math.max(max, Number(match[1]));
+    const parsed = parseStudentNumber(code);
+    if (!parsed) continue;
+    max = Math.max(max, parsed.value);
   }
   const next = max + 1;
   if (next > 9999) {
     throw new Error("No student numbers left.");
   }
-  return `ICT${String(next).padStart(3, "0")}`;
+  return paddedStudentNumber(next);
 }
 
 export function isPassword(value: string): boolean {

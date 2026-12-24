@@ -137,7 +137,8 @@ export function fillClassMirror(db: MirrorDb, tables: LegacyTables) {
       name TEXT,
       phone TEXT,
       active INTEGER,
-      created_at TEXT
+      created_at TEXT,
+      login_code TEXT
     );
     CREATE TABLE payments (
       id INTEGER PRIMARY KEY,
@@ -189,7 +190,7 @@ export function fillClassMirror(db: MirrorDb, tables: LegacyTables) {
   }
 
   const insertStudent = db.prepare(
-    "INSERT INTO students (id, class_id, name, phone, active, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+    "INSERT INTO students (id, class_id, name, phone, active, created_at, login_code) VALUES (?, ?, ?, ?, ?, ?, ?)",
   );
   for (const row of tables.students) {
     const id = rowId(row.id);
@@ -202,6 +203,7 @@ export function fillClassMirror(db: MirrorDb, tables: LegacyTables) {
         nullableText(row.phone),
         studentActive(row.active),
         asText(row.created_at),
+        asText(row.login_code),
       ),
     );
   }

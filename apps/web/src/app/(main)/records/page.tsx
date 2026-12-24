@@ -218,7 +218,7 @@ export default async function RecordsPage({
                 {students.map((s) => (
                   <tr key={s.id}>
                     <td data-label="Student">
-                      <StudentName id={s.id} name={s.name} />
+                      <StudentName id={s.id} name={s.name} code={s.login_code} />
                       <p className="mt-1 text-xs text-[var(--muted)]">
                         {s.phone || "No phone"}
                       </p>
@@ -264,7 +264,7 @@ export default async function RecordsPage({
                         <div>
                           <span className="badge badge-paid">Paid</span>
                           <p className="mt-1.5 text-sm">
-                            <StudentName id={s.id} name={s.paid_student_name || s.name} />
+                            <StudentName id={s.id} name={s.paid_student_name || s.name} code={s.login_code} />
                           </p>
                           <p className="text-xs text-[var(--muted)]">
                             Paid on {s.paid_on}

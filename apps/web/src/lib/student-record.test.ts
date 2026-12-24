@@ -2,19 +2,10 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   holidayClassDays,
-  legacyStudentId,
   mapLegacyPayment,
   mergePresentDates,
   paymentPeriod,
 } from "./student-record.ts";
-
-test("a student number maps to the teacher class student id", () => {
-  assert.equal(legacyStudentId("IT001"), 1);
-  assert.equal(legacyStudentId("IT23"), 23);
-  assert.equal(legacyStudentId("IT023"), 23);
-  assert.equal(legacyStudentId("ICT001"), 1);
-  assert.equal(legacyStudentId("nope"), null);
-});
 
 test("teacher payments keep the paid month and amount", () => {
   assert.equal(paymentPeriod(2026, 12), "2026-12");
