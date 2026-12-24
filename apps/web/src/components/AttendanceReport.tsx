@@ -283,6 +283,7 @@ export function AttendanceReport({
                     <td data-label="Student">
                       <StudentName
                         id={row.student_id}
+                        code={row.login_code}
                         name={row.student_name}
                         href={`/classes/${row.class_id}?year=${year}`}
                       />

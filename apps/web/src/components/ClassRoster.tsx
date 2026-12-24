@@ -86,7 +86,7 @@ export async function ClassRoster({
                   <div className="mobile-card-list">
                     {students.map((student) => (
                       <article key={student.id} className={`mobile-card ${student.active === 1 ? "" : "opacity-60"}`}>
-                        <StudentName id={student.id} name={student.name} />
+                        <StudentName id={student.id} name={student.name} code={student.login_code} />
                         <p className="mt-1 text-xs text-[var(--muted)]">{student.phone || "No phone"}</p>
                         <div className="mt-3">
                           {student.active === 1 ? (
@@ -121,7 +121,7 @@ export async function ClassRoster({
                         {students.map((student) => (
                           <tr key={student.id} className={student.active === 1 ? "" : "opacity-60"}>
                             <td>
-                              <StudentName id={student.id} name={student.name} />
+                              <StudentName id={student.id} name={student.name} code={student.login_code} />
                               <p className="mt-1 text-xs text-[var(--muted)]">{student.phone || "No phone"}</p>
                             </td>
                             <td>

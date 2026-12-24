@@ -29,18 +29,6 @@ export type LegacyHolidayRow = {
   note: string | null;
 };
 
-function normalizeStudentNumber(value: string): string {
-  return value.toUpperCase().replace(/[^A-Z0-9]/g, "");
-}
-
-/** Teacher class records use the numeric student id that matches the IT or ICT number. */
-export function legacyStudentId(studentCode: string): number | null {
-  const match = /^(ICT|IT)(\d{1,4})$/.exec(normalizeStudentNumber(studentCode));
-  if (!match) return null;
-  const value = Number(match[2]);
-  return value >= 1 ? value : null;
-}
-
 function getISOWeekMonday(year: number, week: number): Date {
   const jan4 = new Date(Date.UTC(year, 0, 4));
   const day = jan4.getUTCDay() || 7;

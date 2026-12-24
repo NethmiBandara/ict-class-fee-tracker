@@ -1,5 +1,6 @@
 import { DatabaseSync } from "node:sqlite";
 import { cache } from "react";
+import { displayStudentNumber, rosterLoginCodes } from "@ict/core";
 import { createServiceClient } from "@ict/core/server";
 import {
   fillClassMirror,
@@ -32,6 +33,7 @@ export type StudentRow = {
   phone: string | null;
   active: number;
   created_at: string;
+  login_code: string;
 };
 
 export type PaymentRow = {
@@ -99,6 +101,19 @@ async function openDb(): Promise<DatabaseSync> {
 
   const db = new DatabaseSync(":memory:");
   fillClassMirror(db, { classes, students, payments, attendance, holidays });
+  const studentIds = students.flatMap((row) => {
+    const id = Number(row.id);
+    return Number.isInteger(id) && id > 0 ? [id] : [];
+  });
+  const profiles = await service.from("profiles").select("student_code").eq("role", "student");
+  const codes = profiles.error
+    ? new Map(studentIds.map((id) => [id, displayStudentNumber(id)]))
+    : rosterLoginCodes(
+        studentIds,
+        (profiles.data ?? []).map((row) => String(row.student_code ?? "")),
+      );
+  const updateCode = db.prepare("UPDATE students SET login_code = ? WHERE id = ?");
+  for (const [id, code] of codes) updateCode.run(code, id);
   return db;
 }
 

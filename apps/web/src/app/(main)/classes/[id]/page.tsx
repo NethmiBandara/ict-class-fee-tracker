@@ -214,6 +214,7 @@ export default async function ClassDetailPage({
           students={active.map((s) => ({
             id: s.id,
             name: s.name,
+            login_code: s.login_code,
             attended: Boolean(s.attended),
           }))}
         />
@@ -292,7 +293,7 @@ export default async function ClassDetailPage({
                   {students.map((s) => (
                     <tr key={s.id} className={s.active ? "" : "opacity-60"}>
                       <td>
-                        <StudentName id={s.id} name={s.name} />
+                        <StudentName id={s.id} name={s.name} code={s.login_code} />
                         <p className="text-xs text-[var(--muted)]">
                           {s.phone || "No phone"}
                         </p>
@@ -387,6 +388,7 @@ function PaymentStatus({
 }: {
   student: {
     id: number;
+    login_code: string;
     is_paid: number;
     paid_student_name: string | null;
     name: string;
@@ -466,7 +468,7 @@ function PaymentStatus({
         <div>
           <span className="badge badge-paid">Paid</span>
           <p className="mt-1.5 text-sm">
-            <StudentName id={student.id} name={student.paid_student_name || student.name} />
+            <StudentName id={student.id} name={student.paid_student_name || student.name} code={student.login_code} />
           </p>
           <p className="text-xs text-[var(--muted)]">
             Paid on {student.paid_on}
@@ -533,6 +535,7 @@ function StudentSummary({
   student: {
     id: number;
     name: string;
+    login_code: string;
     phone: string | null;
     active: number;
     attended?: number;
@@ -552,7 +555,7 @@ function StudentSummary({
   return (
     <div className="flex items-start justify-between gap-2">
       <div>
-        <StudentName id={student.id} name={student.name} />
+        <StudentName id={student.id} name={student.name} code={student.login_code} />
         <p className="text-xs text-[var(--muted)]">{student.phone || "No phone"}</p>
         {(billingPeriod === "monthly" || billingPeriod === "weekly") && student.active ? (
           <p className="mt-1 text-xs text-[var(--muted)]">

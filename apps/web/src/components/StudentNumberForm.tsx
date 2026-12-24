@@ -42,7 +42,7 @@ export function StudentNumberForm({ featured = false }: { featured?: boolean }) 
         autoCorrect="off"
         spellCheck={false}
         inputMode="text"
-        placeholder="IT001"
+        placeholder="ICT001"
         value={number}
         onChange={(event) => {
           const next = event.target.value;

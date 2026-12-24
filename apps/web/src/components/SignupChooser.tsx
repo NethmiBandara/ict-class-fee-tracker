@@ -17,7 +17,7 @@ export function SignupChooser({ teacherExists }: { teacherExists: boolean }) {
           </h1>
           <p>
             Students do not make a password here. The teacher adds a name, and a new student gets the
-            next number, like ICT001. Students already on IT001–IT035 keep those numbers.
+            next number, like ICT001. Every student ID uses the ICT prefix.
           </p>
           <Link className="btn-student w-full py-3 text-center" href="/login/student">
             Student sign-in

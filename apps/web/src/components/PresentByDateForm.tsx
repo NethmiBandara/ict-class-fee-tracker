@@ -7,6 +7,7 @@ import { StudentName } from "@/components/StudentName";
 type StudentOption = {
   id: number;
   name: string;
+  login_code?: string;
   attended: boolean;
 };
 
@@ -131,7 +132,7 @@ export function PresentByDateForm({
                     disabled={locked}
                     onChange={() => toggle(student.id)}
                   />
-                  <StudentName id={student.id} name={student.name} />
+                  <StudentName id={student.id} name={student.name} code={student.login_code} />
                 </label>
               );
             })}

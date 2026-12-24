@@ -5,6 +5,7 @@ import {
   formatLKR,
   formatLongDate,
   formatPeriod,
+  displayStudentNumber,
   type DayStatus,
 } from "@ict/core";
 import {
@@ -252,7 +253,7 @@ export function TeacherDashboard({
             Students
           </h2>
           <p className="text-sm text-[var(--muted)]">
-            Add a name. The next number, like ICT001, is the student sign-in and shows in front of the name. Students already on IT001–IT035 keep those numbers. No password.
+            Add a name. The next number, like ICT001, is the student sign-in and shows in front of the name. Every student ID uses the ICT prefix. An old IT number still signs in. No password.
           </p>
         </div>
         <PendingForm action={createStudent} submitLabel="Add student">
@@ -286,7 +287,7 @@ export function TeacherDashboard({
                         </summary>
                         <div className="mt-3 space-y-3">
                           <p className="text-sm text-[var(--muted)]">
-                            Number <span className="font-mono font-semibold text-[var(--ink)]">{student.studentCode}</span>
+                            Number <span className="font-mono font-semibold text-[var(--ink)]">{displayStudentNumber(student.studentCode)}</span>
                           </p>
                           <PendingForm action={updateStudent} submitLabel="Save" showSuccess>
                             <input type="hidden" name="studentId" value={student.id} />
@@ -373,7 +374,7 @@ export function TeacherDashboard({
                   </option>
                   {students.map((student) => (
                     <option key={student.id} value={student.id}>
-                      {student.studentCode} · {student.displayName}
+                      {displayStudentNumber(student.studentCode)} · {student.displayName}
                     </option>
                   ))}
                 </select>

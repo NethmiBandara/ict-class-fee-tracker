@@ -51,7 +51,7 @@ export function ClassroomBoard() {
           Mark present
         </h1>
         <p className="mt-3 text-xl text-[var(--muted)] sm:text-2xl">
-          {heading || "Today"} · Enter your number, like IT23 or ICT001
+          {heading || "Today"} · Enter your number, like ICT23 or ICT001
         </p>
       </div>
 
@@ -60,7 +60,7 @@ export function ClassroomBoard() {
         name="studentCode"
         className="classroom-input"
         aria-label="Student number"
-        placeholder="IT001"
+        placeholder="ICT001"
         autoComplete="off"
         autoCapitalize="characters"
         autoCorrect="off"

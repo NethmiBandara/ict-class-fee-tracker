@@ -175,7 +175,7 @@ export default async function DashboardPage({
                 <li key={p.id} className="px-4 py-3">
                   <div className="flex items-start justify-between gap-3">
                     <div>
-                      <StudentName id={p.student_id} name={p.student_name} />
+                      <StudentName id={p.student_id} name={p.student_name} code={p.login_code} />
                       <p className="text-xs text-[var(--muted)]">
                         {p.class_name} ·{" "}
                         {dailySlotToDate(p.slot)

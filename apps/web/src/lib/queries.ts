@@ -122,6 +122,7 @@ export async function getClassDayHoliday(
 export type StudentAttendanceStat = {
   student_id: number;
   student_name: string;
+  login_code: string;
   class_id: number;
   class_name: string;
   billing_period: BillingPeriod;
@@ -141,12 +142,13 @@ export async function getAnnualAttendance(
     sqlAll<{
       id: number;
       name: string;
+      login_code: string;
       active: number;
       class_id: number;
       class_name: string;
       billing_period: BillingPeriod;
     }>(
-      `SELECT s.id, s.name, s.active, s.class_id, c.name AS class_name, c.billing_period
+      `SELECT s.id, s.name, s.login_code, s.active, s.class_id, c.name AS class_name, c.billing_period
        FROM students s
        JOIN classes c ON c.id = s.class_id
        WHERE s.active = 1
@@ -193,6 +195,7 @@ export async function getAnnualAttendance(
       return {
         student_id: student.id,
         student_name: student.name,
+        login_code: student.login_code,
         class_id: student.class_id,
         class_name: student.class_name,
         billing_period: student.billing_period,
@@ -574,10 +577,11 @@ export async function getClassMonthlyStats(
 
 export async function listRecentPayments(
   limit = 8,
-): Promise<Array<PaymentRow & { student_name: string; class_name: string }>> {
-  return sqlAll<PaymentRow & { student_name: string; class_name: string }>(
+): Promise<Array<PaymentRow & { student_name: string; class_name: string; login_code: string }>> {
+  return sqlAll<PaymentRow & { student_name: string; class_name: string; login_code: string }>(
     `SELECT p.*,
       COALESCE(NULLIF(p.student_name, ''), s.name) AS student_name,
+      s.login_code,
       c.name AS class_name
      FROM payments p
      JOIN students s ON s.id = p.student_id
@@ -680,6 +684,7 @@ export async function getMonthlyIncomeForYear(
 export type StudentLastPayment = {
   id: number;
   name: string;
+  login_code: string;
   class_id: number;
   class_name: string;
   last_paid_on: string | null;
@@ -690,6 +695,7 @@ export async function listStudentLastPayments(): Promise<StudentLastPayment[]> {
     `SELECT
       s.id,
       s.name,
+      s.login_code,
       s.class_id,
       c.name AS class_name,
       MAX(CASE WHEN p.paid_on IS NOT NULL AND p.paid_on != '' THEN p.paid_on END) AS last_paid_on
@@ -697,7 +703,7 @@ export async function listStudentLastPayments(): Promise<StudentLastPayment[]> {
      JOIN classes c ON c.id = s.class_id
      LEFT JOIN payments p ON p.student_id = s.id
      WHERE s.active = 1
-     GROUP BY s.id, s.name, s.class_id, c.name
+     GROUP BY s.id, s.name, s.login_code, s.class_id, c.name
      ORDER BY c.name COLLATE NOCASE, s.name COLLATE NOCASE`,
   );
 }

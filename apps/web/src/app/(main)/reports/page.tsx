@@ -209,7 +209,7 @@ export default async function ReportsPage({
                 <ul className="mt-2 divide-y divide-[var(--line)] overflow-hidden rounded-xl border border-[var(--line)]">
                   {group.rows.map((student) => (
                     <li key={student.id} className="flex flex-col gap-1 px-3 py-3 sm:flex-row sm:items-center sm:justify-between">
-                      <StudentName id={student.id} name={student.name} href={`/classes/${student.class_id}`} />
+                      <StudentName id={student.id} name={student.name} code={student.login_code} href={`/classes/${student.class_id}`} />
                       <span className="text-sm text-[var(--muted)]">
                         {student.last_paid_on
                           ? `Last payment ${formatClassDay(student.last_paid_on)}`
