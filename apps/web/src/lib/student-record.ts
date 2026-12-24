@@ -96,9 +96,11 @@ export function mergePresentDates(teacherDates: string[], checkInDates: string[]
 
 export type StudentPaymentLine = {
   id: number;
+  slot: number;
   amountLkr: number;
   status: "due" | "paid";
   paidOn: string | null;
+  dates: string[];
 };
 
 export type StudentPaymentCard = {
@@ -182,7 +184,7 @@ export function paymentCardsFromSlots(
       paidOn,
       dates: [...slot.days],
       billingPeriod,
-      payments: [{ id, amountLkr, status, paidOn }],
+      payments: [{ id, slot: slot.slot, amountLkr, status, paidOn, dates: [...slot.days] }],
     });
   }
   return cards.sort((left, right) => {
@@ -198,8 +200,21 @@ function monthKey(year: number, month: number): string {
 }
 
 function cardPayments(card: StudentPaymentCard): StudentPaymentLine[] {
-  if (card.payments?.length) return card.payments;
-  return [{ id: card.id, amountLkr: card.amountLkr, status: card.status, paidOn: card.paidOn }];
+  if (card.payments?.length) {
+    return card.payments.map((payment) => ({
+      ...payment,
+      slot: payment.slot ?? card.slot,
+      dates: payment.dates?.length ? [...payment.dates] : [...card.dates],
+    }));
+  }
+  return [{
+    id: card.id,
+    slot: card.slot,
+    amountLkr: card.amountLkr,
+    status: card.status,
+    paidOn: card.paidOn,
+    dates: [...card.dates],
+  }];
 }
 
 export function groupCardsByCalendarMonth(
@@ -231,7 +246,14 @@ export function groupCardsByCalendarMonth(
   for (const card of months.values()) {
     card.dates.sort();
     if (card.payments.length === 0) {
-      card.payments = [{ id: card.id, amountLkr: monthlyFee || card.amountLkr, status: "due", paidOn: null }];
+      card.payments = [{
+        id: card.id,
+        slot: card.slot,
+        amountLkr: monthlyFee || card.amountLkr,
+        status: "due",
+        paidOn: null,
+        dates: [...card.dates],
+      }];
     }
     const paid = card.payments.find((payment) => payment.status === "paid");
     card.status = paid ? "paid" : "due";
@@ -291,7 +313,7 @@ export function monthCardsFromCalendar(
       paidOn: null,
       dates: [date],
       billingPeriod: "weekly",
-      payments: [{ id, amountLkr: monthlyFee, status: "due", paidOn: null }],
+      payments: [{ id, slot: 0, amountLkr: monthlyFee, status: "due", paidOn: null, dates: [date] }],
     });
   }
   for (const card of months.values()) {
@@ -306,6 +328,32 @@ export function monthCardsFromCalendar(
     if (right.month !== left.month) return right.month - left.month;
     return right.id - left.id;
   });
+}
+
+const DAYS_PER_FEE_MONTH = 4;
+
+export function attachFeeMonthDays(
+  cards: readonly StudentPaymentCard[],
+  presentDates: readonly string[],
+): StudentPaymentCard[] {
+  const days = [...presentDates].filter((date) => /^\d{4}-\d{2}-\d{2}$/.test(date)).sort();
+  const bySlot = new Map<number, string[]>();
+  for (let index = 0, slot = 1; index < days.length; slot += 1) {
+    bySlot.set(slot, days.slice(index, index + DAYS_PER_FEE_MONTH));
+    index += DAYS_PER_FEE_MONTH;
+  }
+  return cards.map((card) => ({
+    ...card,
+    dates: [...card.dates],
+    payments: cardPayments(card)
+      .map((payment) => ({
+        ...payment,
+        dates: payment.slot > 0 && bySlot.has(payment.slot)
+          ? [...(bySlot.get(payment.slot) ?? payment.dates)]
+          : [...payment.dates],
+      }))
+      .sort((left, right) => left.slot - right.slot || left.id - right.id),
+  }));
 }
 
 export function attachMissingPresentDates(
@@ -331,7 +379,7 @@ export function attachMissingPresentDates(
       paidOn: null,
       dates: missing,
       billingPeriod,
-      payments: [{ id: -999, amountLkr: monthlyFee, status: "due", paidOn: null }],
+      payments: [{ id: -999, slot: 0, amountLkr: monthlyFee, status: "due", paidOn: null, dates: missing }],
     },
     ...cards,
   ];

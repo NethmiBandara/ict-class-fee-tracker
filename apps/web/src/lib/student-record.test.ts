@@ -5,6 +5,7 @@ import {
   mapLegacyPayment,
   mergePresentDates,
   attachMissingPresentDates,
+  attachFeeMonthDays,
   groupCardsByCalendarMonth,
   monthCardsFromCalendar,
   parsePhoneNumbers,
@@ -133,7 +134,7 @@ test("calendar months keep attendance with that month payment", () => {
         paidOn: "2026-12-11",
         dates: ["2026-12-04"],
         billingPeriod: "weekly",
-        payments: [{ id: 9, amountLkr: 1500, status: "paid", paidOn: "2026-12-11" }],
+        payments: [{ id: 9, slot: 1, amountLkr: 1500, status: "paid", paidOn: "2026-12-11", dates: ["2026-12-04"] }],
       },
     ],
   );
@@ -155,7 +156,7 @@ test("present dates missing from a payment still stay on the student page", () =
         paidOn: "2026-12-11",
         dates: ["2026-10-30"],
         billingPeriod: "monthly",
-        payments: [{ id: 49, amountLkr: 1500, status: "paid", paidOn: "2026-12-11" }],
+        payments: [{ id: 49, slot: 2, amountLkr: 1500, status: "paid", paidOn: "2026-12-11", dates: ["2026-10-30"] }],
       },
     ],
     ["2026-10-30", "2026-12-18"],
@@ -178,7 +179,7 @@ test("two payments in the same calendar month stay with that month attendance", 
         paidOn: "2026-12-11",
         dates: [],
         billingPeriod: "weekly",
-        payments: [{ id: 50, amountLkr: 1500, status: "paid", paidOn: "2026-12-11" }],
+        payments: [{ id: 50, slot: 3, amountLkr: 1500, status: "paid", paidOn: "2026-12-11", dates: ["2026-12-11", "2026-12-18"] }],
       },
       {
         id: 49,
@@ -190,7 +191,7 @@ test("two payments in the same calendar month stay with that month attendance", 
         paidOn: "2026-12-11",
         dates: ["2026-12-04", "2026-12-11", "2026-12-18"],
         billingPeriod: "weekly",
-        payments: [{ id: 49, amountLkr: 1500, status: "paid", paidOn: "2026-12-11" }],
+        payments: [{ id: 49, slot: 2, amountLkr: 1500, status: "paid", paidOn: "2026-12-11", dates: ["2026-12-04"] }],
       },
     ],
     1500,
@@ -201,6 +202,86 @@ test("two payments in the same calendar month stay with that month attendance", 
     cards[0]?.payments.map((payment) => payment.id).sort((left, right) => left - right),
     [49, 50],
   );
+  assert.deepEqual(
+    cards[0]?.payments.map((payment) => payment.slot).sort((left, right) => left - right),
+    [2, 3],
+  );
+});
+
+test("two december fee months keep their own slots and class days", () => {
+  const cards = groupCardsByCalendarMonth(
+    paymentCardsFromSlots(
+      [
+        {
+          slot: 2,
+          year: 2026,
+          month: 12,
+          days: ["2026-10-30", "2026-11-06", "2026-11-27", "2026-12-04"],
+          paid: true,
+          payment_id: 49,
+          paid_on: "2026-12-11",
+          amount: 1500,
+        },
+        {
+          slot: 3,
+          year: 2026,
+          month: 12,
+          days: ["2026-12-11", "2026-12-18"],
+          paid: true,
+          payment_id: 50,
+          paid_on: "2026-12-11",
+          amount: 1500,
+        },
+      ],
+      "weekly",
+      1500,
+    ),
+    1500,
+  );
+  assert.equal(cards.length, 1);
+  const december = cards[0];
+  assert.equal(december?.payments.length, 2);
+  const feeMonth2 = december?.payments.find((payment) => payment.id === 49);
+  const feeMonth3 = december?.payments.find((payment) => payment.id === 50);
+  assert.equal(feeMonth2?.slot, 2);
+  assert.equal(feeMonth3?.slot, 3);
+  assert.deepEqual(feeMonth2?.dates, ["2026-10-30", "2026-11-06", "2026-11-27", "2026-12-04"]);
+  assert.deepEqual(feeMonth3?.dates, ["2026-12-11", "2026-12-18"]);
+  assert.equal(feeMonth2?.paidOn, "2026-12-11");
+  assert.equal(feeMonth3?.paidOn, "2026-12-11");
+});
+
+test("two calendar-month payments show the class days for each fee month", () => {
+  const cards = attachFeeMonthDays(
+    [
+      {
+        id: 49,
+        slot: 2,
+        year: 2026,
+        month: 12,
+        amountLkr: 3000,
+        status: "paid",
+        paidOn: "2026-12-11",
+        dates: ["2026-12-04", "2026-12-11", "2026-12-18"],
+        billingPeriod: "weekly",
+        payments: [
+          { id: 49, slot: 2, amountLkr: 1500, status: "paid", paidOn: "2026-12-11", dates: ["2026-12-04", "2026-12-11", "2026-12-18"] },
+          { id: 50, slot: 3, amountLkr: 1500, status: "paid", paidOn: "2026-12-11", dates: [] },
+        ],
+      },
+    ],
+    ["2026-10-02", "2026-10-09", "2026-10-16", "2026-10-23", "2026-10-30", "2026-11-06", "2026-11-27", "2026-12-04", "2026-12-11", "2026-12-18"],
+  );
+  assert.deepEqual(cards[0]?.payments.find((payment) => payment.slot === 2)?.dates, [
+    "2026-10-30",
+    "2026-11-06",
+    "2026-11-27",
+    "2026-12-04",
+  ]);
+  assert.deepEqual(cards[0]?.payments.find((payment) => payment.slot === 3)?.dates, [
+    "2026-12-11",
+    "2026-12-18",
+  ]);
 });
 
 test("a student can keep more than one phone number", () => {
