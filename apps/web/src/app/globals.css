@@ -1553,7 +1553,13 @@ table.data tr:last-child td {
   .student-mark,
   .student-mark::after,
   .student-login-input,
-  .student-login-go {
+  .student-login-go,
+  .student-hero-enter,
+  .student-hero-photo,
+  .student-tab-glide,
+  .student-tab-panel,
+  .student-panel,
+  .student-pay-card {
     animation: none !important;
     transition: none !important;
   }
@@ -1566,6 +1572,115 @@ table.data tr:last-child td {
 .student-hero {
   background:
     linear-gradient(125deg, rgb(186 244 230 / 92%), rgb(255 214 196 / 78%) 48%, rgb(196 220 255 / 88%));
+}
+
+.student-hero-enter {
+  animation: student-hero-in 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.student-hero-photo {
+  width: 3.6rem;
+  height: 3.6rem;
+  flex: 0 0 auto;
+  border-radius: 999px;
+  object-fit: cover;
+  background: white;
+  box-shadow: 0 8px 18px rgb(18 48 73 / 12%);
+  animation: student-photo-bob 3.4s ease-in-out infinite;
+}
+
+.student-tabs {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.35rem;
+  padding: 0.35rem;
+  border-radius: 1rem;
+  background: rgb(255 255 255 / 72%);
+  box-shadow: 0 10px 24px rgb(18 48 73 / 6%);
+}
+
+.student-tab-glide {
+  position: absolute;
+  top: 0.35rem;
+  bottom: 0.35rem;
+  left: 0.35rem;
+  width: calc(50% - 0.525rem);
+  border-radius: 0.8rem;
+  background: linear-gradient(160deg, #d8f7f1 0%, #b7ebe2 100%);
+  box-shadow: 0 8px 18px rgb(15 138 126 / 18%);
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), background 280ms ease, box-shadow 280ms ease;
+}
+
+.student-tab-glide[data-tab="details"] {
+  transform: translateX(calc(100% + 0.35rem));
+  background: linear-gradient(160deg, #e7f1ff 0%, #c5dcff 100%);
+  box-shadow: 0 8px 18px rgb(47 128 237 / 20%);
+}
+
+.student-tab {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.7rem;
+  border-radius: 0.8rem;
+  color: var(--muted);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.student-tab[data-active="true"] {
+  color: var(--ink);
+}
+
+.student-tab-panel {
+  animation: student-tab-in 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.student-panel,
+.student-pay-card {
+  animation: student-card-in 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes student-hero-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes student-tab-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes student-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes student-photo-bob {
+  0%,
+  100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
 }
 
 .student-panel {

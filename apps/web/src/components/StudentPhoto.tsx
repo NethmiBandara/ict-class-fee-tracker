@@ -45,7 +45,7 @@ export function StudentPhoto({
       <div className="min-w-0 flex-1">
         <p className="text-sm font-semibold">{photoUrl ? "Your photo" : "Add your photo"}</p>
         <p className="mt-1 text-sm text-[var(--muted)]">
-          JPG, PNG, or WebP, under 2 MB. It shows when you check in.
+          JPG, PNG, or WebP, under 2 MB. It shows on your page and when you check in at class.
         </p>
         <input
           className="mt-3 block w-full text-sm"

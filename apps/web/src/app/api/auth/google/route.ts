@@ -14,7 +14,13 @@ function safeNextPath(value: string | null): string {
     return "/";
   }
   const path = value.split("?")[0];
-  if (path === "/" || path === "/teacher" || path === "/student" || path === "/classroom") {
+  if (
+    path === "/" ||
+    path === "/teacher" ||
+    path === "/student" ||
+    path === "/student/details" ||
+    path === "/classroom"
+  ) {
     return path;
   }
   return "/";
