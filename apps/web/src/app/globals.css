@@ -1558,3 +1558,52 @@ table.data tr:last-child td {
     transition: none !important;
   }
 }
+
+.student-home {
+  position: relative;
+}
+
+.student-hero {
+  background:
+    linear-gradient(125deg, rgb(186 244 230 / 92%), rgb(255 214 196 / 78%) 48%, rgb(196 220 255 / 88%));
+}
+
+.student-panel {
+  border: 1px solid rgb(255 255 255 / 75%);
+  border-radius: 1.15rem;
+  box-shadow: 0 12px 28px rgb(18 48 73 / 6%);
+}
+
+.student-panel-teal {
+  background: linear-gradient(180deg, #e7fbf6 0%, #ffffff 70%);
+}
+
+.student-panel-gold {
+  background: linear-gradient(180deg, #fff6d8 0%, #ffffff 72%);
+}
+
+.student-panel-sky {
+  background: linear-gradient(180deg, #e4f0ff 0%, #ffffff 72%);
+}
+
+.student-panel-coral {
+  background: linear-gradient(180deg, #ffe8e2 0%, #ffffff 72%);
+}
+
+.student-pay-card {
+  border: 1px solid rgb(15 138 126 / 16%);
+  border-radius: 1rem;
+  background: rgb(255 255 255 / 88%);
+  padding: 0.85rem 0.9rem;
+}
+
+.student-date-chip {
+  display: inline-flex;
+  border-radius: 999px;
+  background: white;
+  color: var(--ink);
+  font-size: 0.82rem;
+  font-weight: 600;
+  padding: 0.22rem 0.6rem;
+  box-shadow: 0 1px 0 rgb(18 48 73 / 6%);
+}

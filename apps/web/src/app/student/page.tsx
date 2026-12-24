@@ -4,8 +4,10 @@ import { formatClassDate, formatLongDate, tallyAttendance, todayInColombo } from
 import { SignOutButton } from "@/components/SignOutButton";
 import { StatCard } from "@/components/StatCard";
 import { StudentCheckIn } from "@/components/StudentCheckIn";
+import { StudentLiveRefresh } from "@/components/StudentLiveRefresh";
 import { StudentPayments } from "@/components/StudentPayments";
 import { StudentPhoto } from "@/components/StudentPhoto";
+import { StudentProfileForm } from "@/components/StudentProfileForm";
 import { getViewer } from "@/lib/auth";
 import { loadAttendanceByNumber, loadOwnRecord } from "@/lib/class-data";
 import { SetupGate } from "@/lib/setup";
@@ -46,8 +48,9 @@ export default async function StudentPage() {
   const tally = tallyAttendance(loaded.classDays, loaded.presentDates, today);
 
   return (
-    <main className="mx-auto flex w-full max-w-lg flex-1 flex-col gap-5 px-4 py-6">
-      <header className="page-hero">
+    <main className="student-home mx-auto flex w-full max-w-lg flex-1 flex-col gap-5 px-4 py-6">
+      <StudentLiveRefresh />
+      <header className="page-hero student-hero">
         <div className="flex items-start justify-between gap-3">
           <div>
             <p className="eyebrow">Your attendance</p>
@@ -58,8 +61,12 @@ export default async function StudentPage() {
               {loaded.displayName}
             </h1>
             <p className="mt-1 text-sm text-[var(--muted)]">
-              Student number <span className="font-mono font-semibold text-[var(--ink)]">{loaded.studentCode}</span>
+              Student number <span className="student-id">{loaded.studentCode}</span>
             </p>
+            {loaded.school ? <p className="mt-1 text-sm text-[var(--muted)]">{loaded.school}</p> : null}
+            {loaded.phones.length > 0 ? (
+              <p className="text-sm text-[var(--muted)]">{loaded.phones.join(" · ")}</p>
+            ) : null}
             <p className="text-sm text-[var(--muted)]">{formatLongDate(today)}</p>
           </div>
           <SignOutButton next="/login/student" />
@@ -68,7 +75,7 @@ export default async function StudentPage() {
 
       <StudentPhoto name={loaded.displayName} photoUrl={photoUrl} />
 
-      <section className="panel p-4">
+      <section className="student-panel student-panel-teal p-4">
         <StudentCheckIn code={loaded.studentCode} />
       </section>
 
@@ -77,25 +84,39 @@ export default async function StudentPage() {
         <StatCard label="Holidays" value={String(tally.holidayDates.length)} tone="accent" />
       </section>
 
-      <DateList title="Present" dates={tally.presentDates} empty="No present marks yet." />
-      <StudentPayments payments={loaded.payments} presentDates={tally.presentDates} />
-      <DateList title="Holidays" dates={tally.holidayDates} empty="No holidays yet." />
+      <StudentProfileForm name={loaded.displayName} phones={loaded.phones} school={loaded.school} />
+
+      <DateList title="Present" dates={tally.presentDates} empty="No present marks yet." tone="teal" />
+      <StudentPayments payments={loaded.payments} />
+      <DateList title="Holidays" dates={tally.holidayDates} empty="No holidays yet." tone="coral" />
     </main>
   );
 }
 
-function DateList({ title, dates, empty }: { title: string; dates: string[]; empty: string }) {
+function DateList({
+  title,
+  dates,
+  empty,
+  tone,
+}: {
+  title: string;
+  dates: string[];
+  empty: string;
+  tone: "teal" | "coral";
+}) {
   return (
-    <section className="panel p-4">
+    <section className={`student-panel ${tone === "teal" ? "student-panel-teal" : "student-panel-coral"} p-4`}>
       <h2 className="text-lg font-semibold" style={{ fontFamily: "var(--font-display), serif" }}>
         {title}
       </h2>
       {dates.length === 0 ? (
         <p className="mt-2 text-sm text-[var(--muted)]">{empty}</p>
       ) : (
-        <ul className="mt-2 space-y-1 text-sm">
+        <ul className="mt-2 flex flex-wrap gap-1.5">
           {dates.map((date) => (
-            <li key={date}>{formatClassDate(date)}</li>
+            <li key={date} className="student-date-chip">
+              {formatClassDate(date)}
+            </li>
           ))}
         </ul>
       )}

@@ -32,6 +32,7 @@ function revalidateAll() {
   revalidatePath("/classes");
   revalidatePath("/records");
   revalidatePath("/reports");
+  revalidatePath("/student");
 }
 
 export async function createClass(formData: FormData): Promise<ActionResult> {
