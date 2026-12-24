@@ -32,19 +32,35 @@ export function StudentPayments({ payments }: { payments: StudentPaymentCard[] }
             const detail = monthDetail(payment);
             const lines = payment.payments.length > 0
               ? payment.payments
-              : [{ id: payment.id, amountLkr: payment.amountLkr, status: payment.status, paidOn: payment.paidOn }];
+              : [{
+                  id: payment.id,
+                  slot: payment.slot,
+                  amountLkr: payment.amountLkr,
+                  status: payment.status,
+                  paidOn: payment.paidOn,
+                  dates: payment.dates,
+                }];
+            const showFeeMonth = lines.length > 1;
             return (
               <li key={`${payment.year}-${payment.month}-${payment.slot}-${payment.id}`} className="student-pay-card">
                 <p className="font-semibold">{monthTitle(payment)}</p>
                 {detail ? <p className="text-sm text-[var(--muted)]">{detail}</p> : null}
-                <ul className="mt-2 space-y-1">
+                <ul className="mt-2 space-y-2">
                   {lines.map((line) => (
                     <li key={line.id} className="flex items-start justify-between gap-3">
-                      <p className="text-sm text-[var(--muted)]">
-                        {line.status === "paid" && line.paidOn
-                          ? `Paid ${formatClassDate(line.paidOn)}`
-                          : "Still due"}
-                      </p>
+                      <div className="min-w-0">
+                        <p className="text-sm text-[var(--muted)]">
+                          {showFeeMonth && line.slot > 0 ? `Fee month ${line.slot} · ` : ""}
+                          {line.status === "paid" && line.paidOn
+                            ? `Paid ${formatClassDate(line.paidOn)}`
+                            : "Still due"}
+                        </p>
+                        {showFeeMonth && line.dates.length > 0 ? (
+                          <p className="mt-0.5 text-xs text-[var(--muted)]">
+                            {line.dates.map((date) => formatClassDate(date)).join(" · ")}
+                          </p>
+                        ) : null}
+                      </div>
                       <p className="shrink-0 font-semibold text-[var(--accent-strong)]">{formatLKR(line.amountLkr)}</p>
                     </li>
                   ))}

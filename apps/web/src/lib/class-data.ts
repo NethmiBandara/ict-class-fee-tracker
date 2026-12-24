@@ -14,6 +14,7 @@ import {
   mergePresentDates,
   parsePhoneNumbers,
   attachMissingPresentDates,
+  attachFeeMonthDays,
   groupCardsByCalendarMonth,
   monthCardsFromCalendar,
   paymentCardsFromSlots,
@@ -339,7 +340,11 @@ async function loadCurrentStudentRecord(
         billingPeriod,
         monthlyFee,
       );
-      return billingPeriod === "weekly" ? groupCardsByCalendarMonth(cards, monthlyFee) : cards;
+      if (billingPeriod !== "weekly") return cards;
+      const months = groupCardsByCalendarMonth(cards, monthlyFee);
+      return months.some((card) => card.payments.length > 1)
+        ? attachFeeMonthDays(months, presentDates)
+        : months;
     })(),
   };
 }
@@ -440,9 +445,11 @@ async function loadTuitionFallback(
       billingPeriod: "weekly" as const,
       payments: [{
         id: payment.id,
+        slot: payment.slot,
         amountLkr: payment.amount,
         status: payment.status,
         paidOn: payment.paid_on,
+        dates: presentDates.filter((date) => date.startsWith(`${payment.year}-${String(payment.month).padStart(2, "0")}-`)),
       }],
     })),
     0,
