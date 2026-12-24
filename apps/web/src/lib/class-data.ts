@@ -5,6 +5,14 @@ import {
 } from "@ict/core";
 import { createServiceClient } from "@ict/core/server";
 import { friendlyDbError } from "@/lib/errors";
+import {
+  holidayClassDays,
+  legacyStudentId,
+  mapLegacyPayment,
+  mergePresentDates,
+  type LegacyHolidayRow,
+  type LegacyPaymentRow,
+} from "@/lib/student-record";
 import { createSupabaseServerClient } from "@/lib/supabase";
 
 export type StudentRow = {
@@ -196,13 +204,132 @@ export async function loadAttendanceByNumber(studentCode: string): Promise<
     return { ok: false, error: "That student number is not in this class." };
   }
 
+  return loadCurrentStudentRecord(service, {
+    profileId: profile.data.id,
+    displayName: profile.data.display_name,
+    studentCode: profile.data.student_code,
+  });
+}
+
+async function loadCurrentStudentRecord(
+  service: NonNullable<ReturnType<typeof createServiceClient>>,
+  profile: { profileId: string; displayName: string; studentCode: string },
+): Promise<
+  | {
+      ok: true;
+      displayName: string;
+      studentCode: string;
+      classDays: ClassDayRow[];
+      presentDates: string[];
+      payments: StudentPayment[];
+    }
+  | { ok: false; error: string }
+> {
+  const studentId = legacyStudentId(profile.studentCode);
+  const checkIns = await service
+    .from("tuition_attendance")
+    .select("class_date, source")
+    .eq("student_id", profile.profileId)
+    .in("source", ["classroom", "checkin"]);
+  if (checkIns.error) {
+    return { ok: false, error: friendlyDbError(checkIns.error.message, "Attendance could not be loaded.") };
+  }
+  const checkInDates = readPresentDates(checkIns.data);
+
+  if (!studentId) {
+    return loadTuitionFallback(service, profile, checkInDates);
+  }
+
+  const student = await service
+    .from("students")
+    .select("id, name, class_id")
+    .eq("id", studentId)
+    .maybeSingle();
+  if (student.error) {
+    return { ok: false, error: friendlyDbError(student.error.message, "Attendance could not be loaded.") };
+  }
+  if (!student.data) {
+    return loadTuitionFallback(service, profile, checkInDates);
+  }
+
+  const [attendanceRes, paymentsRes, holidaysRes] = await Promise.all([
+    service
+      .from("attendance")
+      .select("attended_on, attended")
+      .eq("student_id", studentId)
+      .eq("attended", 1),
+    service
+      .from("payments")
+      .select("id, year, month, amount, paid_on, note")
+      .eq("student_id", studentId)
+      .order("paid_on", { ascending: false }),
+    service
+      .from("class_holidays")
+      .select("year, week, holiday_on, note")
+      .eq("class_id", student.data.class_id),
+  ]);
+  const error = attendanceRes.error || paymentsRes.error || holidaysRes.error;
+  if (error) {
+    return { ok: false, error: friendlyDbError(error.message, "Attendance could not be loaded.") };
+  }
+
+  const teacherDates = rows(attendanceRes.data).flatMap((row) => {
+    const attendedOn = text(row.attended_on);
+    return attendedOn ? [attendedOn] : [];
+  });
+  const payments = rows(paymentsRes.data).flatMap((row) => {
+    const mapped = mapLegacyPayment({
+      id: Number(row.id),
+      year: Number(row.year),
+      month: Number(row.month),
+      amount: Number(row.amount),
+      paid_on: text(row.paid_on),
+      note: text(row.note),
+    } satisfies LegacyPaymentRow);
+    return mapped ? [mapped] : [];
+  });
+
+  return {
+    ok: true,
+    displayName: text(student.data.name) || profile.displayName,
+    studentCode: profile.studentCode,
+    classDays: holidayClassDays(
+      rows(holidaysRes.data).map(
+        (row): LegacyHolidayRow => ({
+          year: Number(row.year),
+          week: Number(row.week),
+          holiday_on: text(row.holiday_on),
+          note: text(row.note),
+        }),
+      ),
+    ),
+    presentDates: mergePresentDates(teacherDates, checkInDates),
+    payments,
+  };
+}
+
+async function loadTuitionFallback(
+  service: NonNullable<ReturnType<typeof createServiceClient>>,
+  profile: { profileId: string; displayName: string; studentCode: string },
+  checkInDates: string[],
+): Promise<
+  | {
+      ok: true;
+      displayName: string;
+      studentCode: string;
+      classDays: ClassDayRow[];
+      presentDates: string[];
+      payments: StudentPayment[];
+    }
+  | { ok: false; error: string }
+> {
   const [daysRes, attendanceRes, paymentsRes] = await Promise.all([
     service.from("class_days").select("class_date, kind, note").order("class_date", { ascending: false }),
-    service.from("tuition_attendance").select("class_date").eq("student_id", profile.data.id),
+    service.from("tuition_attendance").select("class_date").eq("student_id", profile.profileId),
     service
       .from("tuition_payments")
       .select("id, period, amount_lkr, status, paid_on, note")
-      .eq("student_id", profile.data.id)
+      .eq("student_id", profile.profileId)
       .order("period", { ascending: false }),
   ]);
   const error = daysRes.error || attendanceRes.error || paymentsRes.error;
@@ -210,10 +337,10 @@ export async function loadAttendanceByNumber(studentCode: string): Promise<
 
   return {
     ok: true,
-    displayName: profile.data.display_name,
-    studentCode: profile.data.student_code,
+    displayName: profile.displayName,
+    studentCode: profile.studentCode,
     classDays: readDays(daysRes.data),
-    presentDates: readPresentDates(attendanceRes.data),
+    presentDates: mergePresentDates(readPresentDates(attendanceRes.data), checkInDates),
     payments: readStudentPayments(paymentsRes.data),
   };
 }
@@ -221,34 +348,29 @@ export async function loadAttendanceByNumber(studentCode: string): Promise<
 export async function loadOwnRecord(studentId: string): Promise<
   | {
       ok: true;
+      displayName: string;
+      studentCode: string;
       classDays: ClassDayRow[];
       presentDates: string[];
       payments: StudentPayment[];
     }
   | { ok: false; error: string }
 > {
-  const supabase = await createSupabaseServerClient();
-  if (!supabase) return { ok: false, error: "Supabase is not connected yet." };
+  const service = createServiceClient();
+  if (!service) return { ok: false, error: "Supabase is not connected yet." };
 
-  const [daysRes, attendanceRes, paymentsRes] = await Promise.all([
-    supabase.from("class_days").select("class_date, kind, note").order("class_date", { ascending: false }),
-    supabase.from("tuition_attendance").select("class_date").eq("student_id", studentId),
-    supabase
-      .from("tuition_payments")
-      .select("id, period, amount_lkr, status, paid_on, note")
-      .eq("student_id", studentId)
-      .order("period", { ascending: false }),
-  ]);
-
-  const error = daysRes.error || attendanceRes.error || paymentsRes.error;
-  if (error) {
-    return { ok: false, error: friendlyDbError(error.message, "Your record could not be loaded.") };
+  const profile = await service
+    .from("profiles")
+    .select("id, display_name, student_code")
+    .eq("id", studentId)
+    .maybeSingle();
+  if (profile.error || !profile.data?.student_code) {
+    return { ok: false, error: "Your record could not be loaded." };
   }
 
-  return {
-    ok: true,
-    classDays: readDays(daysRes.data),
-    presentDates: readPresentDates(attendanceRes.data),
-    payments: readStudentPayments(paymentsRes.data),
-  };
+  return loadCurrentStudentRecord(service, {
+    profileId: profile.data.id,
+    displayName: profile.data.display_name,
+    studentCode: profile.data.student_code,
+  });
 }

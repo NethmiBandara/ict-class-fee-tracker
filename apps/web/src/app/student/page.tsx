@@ -27,18 +27,7 @@ export default async function StudentPage() {
   if (!number) redirect("/login/student");
 
   const loaded = viewer?.role === "student"
-    ? await loadOwnRecord(viewer.id).then((result) =>
-        result.ok
-          ? {
-              ok: true as const,
-              displayName: viewer.displayName,
-              studentCode: viewer.studentCode ?? number,
-              classDays: result.classDays,
-              presentDates: result.presentDates,
-              payments: result.payments,
-            }
-          : result,
-      )
+    ? await loadOwnRecord(viewer.id)
     : await loadAttendanceByNumber(number);
 
   if (!loaded.ok) {
